@@ -2492,3 +2492,33 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
 }
 .catch-result.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .catch-hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--text-muted); }
+
+/* === ПОДАРКИ САНТЫ === */
+.modal-content.spinning:has(#spin-santa:not([hidden])) { max-width: min(1200px, 96vw); max-height: 97vh; padding: 16px; }
+#spin-santa { max-width: none; }
+.santa-header { text-align: center; font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px; min-height: 22px; }
+.santa-header.pick { color: #ffd24a; }
+.santa-stage { position: relative; width: min(100%, calc((97vh - 110px) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-lg); }
+.santa-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.santa-snow { 
+  position: absolute; inset: 0; pointer-events: none; z-index: 5; opacity: 0.7; 
+  background-image: radial-gradient(circle, #fff 1.5px, transparent 2.5px), radial-gradient(circle, #fff 1px, transparent 2px); 
+  background-size: 110px 130px, 70px 90px; background-position: 0 0, 35px 40px; animation: santaSnow 9s linear infinite; 
+}
+@keyframes santaSnow { to { background-position: 0 130px, 35px 130px; } }
+.santa-sleigh { position: absolute; top: 7%; width: 23%; transform: translateX(-50%); visibility: hidden; z-index: 6; pointer-events: none; }
+.santa-gifts { position: absolute; inset: 0; }
+.santa-gift { position: absolute; width: 10%; aspect-ratio: 1; padding: 0; border: none; background: none; transform: translate(-50%, -80%); cursor: default; }
+.santa-gift svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.santa-glow { opacity: 0; }
+.santa-stage.ready .santa-glow { animation: santaGlow 1.8s ease-in-out infinite; }
+@keyframes santaGlow { 0%, 100% { opacity: 0.1; } 50% { opacity: 1; } }
+.santa-stage.ready .santa-gift { cursor: pointer; transition: transform 0.2s ease; }
+.santa-stage.ready .santa-gift:hover, .santa-stage.ready .santa-gift:focus-visible { transform: translate(-50%, -80%) scale(1.15); outline: none; }
+.santa-stage.done .santa-gift { opacity: 0.3; transition: opacity 0.4s, transform 0.4s; }
+.santa-stage.done .santa-gift.chosen { opacity: 1; transform: translate(-50%, -80%) scale(1.5); z-index: 8 !important; }
+.santa-stage.done .santa-gift.chosen .santa-glow { opacity: 1; }
+.santa-name { 
+  position: absolute; left: 50%; top: 28%; transform: translate(-50%, -50%); z-index: 9; max-width: 90%; padding: 12px 28px; 
+  border-radius: var(--r-lg); background: #1b0d0d; border: 3px solid #ffd24a; color: #ffe9a8; font-size: 30px; font-weight: 900; text-align: center; word-break: break-word; 
+}

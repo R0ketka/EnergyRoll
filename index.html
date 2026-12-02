@@ -156,6 +156,11 @@
             <div class="minigame-info"><div class="minigame-title">Бомба</div></div>
             <span class="minigame-check">✓</span>
           </button>
+          <button class="minigame-item" data-mode="santa">
+            <span class="minigame-icon">🎅</span>
+            <div class="minigame-info"><div class="minigame-title">Подарки Санты</div></div>
+            <span class="minigame-check">✓</span>
+          </button>
 
           <div class="top-mode-divider"></div>
           <button id="top-mode-toggle" class="top-mode-btn">
@@ -585,6 +590,39 @@
             <div class="catch-result" id="catch-result"></div>
           </div>
           <div class="catch-hint">Клик по кнопке или <b>пробел</b> — стоп · огонёк проедет ещё немного по инерции</div>
+        </div>
+
+        <div class="spin-view" id="spin-santa" hidden>
+          <div class="santa-header" id="santa-header">🎅 Санта летит</div>
+          <div class="santa-stage" id="santa-stage">
+            <svg class="santa-bg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+              <defs><linearGradient id="santaSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07112b"/><stop offset="1" stop-color="#2c4a7c"/></linearGradient></defs>
+              <rect width="1600" height="900" fill="url(#santaSky)"/>
+              <circle cx="1420" cy="110" r="55" fill="#fff4c9"/>
+              <path d="M0 400 Q250 300 520 390 T1050 370 T1600 380 V900 H0Z" fill="#9fb7dc"/>
+              <g fill="#173d35"><path d="M70 420l45-130 45 130z"/><path d="M145 430l35-100 35 100z"/><path d="M1330 410l40-120 40 120z"/><path d="M1420 425l55-160 55 160z"/><path d="M760 395l28-85 28 85z"/></g>
+              <path d="M0 440 Q400 380 800 440 T1600 430 V900 H0Z" fill="#dbe8fb"/>
+              <path d="M0 640 Q420 580 900 660 T1600 620 V900 H0Z" fill="#eef5ff"/>
+            </svg>
+            <div class="santa-snow"></div>
+            <div class="santa-gifts" id="santa-gifts"></div>
+            <svg class="santa-sleigh" id="santa-sleigh" viewBox="0 0 260 100">
+              <path d="M108 62 L205 48" stroke="#c9a24a" stroke-width="2" fill="none"/>
+              <g fill="#8a5a34">
+                <ellipse cx="205" cy="55" rx="25" ry="13"/><path d="M220 52 L232 30 L244 34 L232 58Z"/><ellipse cx="242" cy="32" rx="12" ry="9"/>
+                <path d="M190 62l-12 24 5 2 14-22zM200 66l-3 24h5l7-23zM218 65l12 22 5-3-9-22z"/>
+              </g>
+              <path d="M236 24l-6-18M233 15l-9-5M242 23l7-17M246 13l9-3" stroke="#d9b98a" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <circle cx="253" cy="33" r="4" fill="#ff3b3b"/>
+              <ellipse cx="42" cy="40" rx="24" ry="22" fill="#7a4a22"/>
+              <path d="M62 60 Q60 28 78 28 Q96 28 94 60Z" fill="#d62828"/>
+              <circle cx="79" cy="24" r="11" fill="#f2c4a0"/>
+              <path d="M69 26 Q70 46 82 42 Q94 40 90 26 Q80 34 69 26Z" fill="#fff"/>
+              <path d="M68 18 Q76 -4 94 10 L91 19Z" fill="#d62828"/><rect x="67" y="15" width="25" height="6" rx="3" fill="#fff"/><circle cx="95" cy="11" r="5" fill="#fff"/>
+              <path d="M12 46 Q14 80 48 80 H92 Q116 76 112 52 Q100 66 82 56 H40 Q24 56 12 46Z" fill="#b5121b" stroke="#ffd24a" stroke-width="3"/>
+              <path d="M30 80v10M88 80v10M14 90H104 Q120 90 118 76" stroke="#ffd24a" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
         </div>
 
         <div class="spin-view" id="spin-bomb" hidden>

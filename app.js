@@ -644,7 +644,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -1719,7 +1719,8 @@ async function pickWinner() {
   const isClock = state.miniGame === 'clock';
   const isDark = state.miniGame === 'darkshot';   // стример сам выбирает выстрелом, как в картах
   const isCatch = state.miniGame === 'catchlight';   // стример сам ловит момент, как в картах
-  let riggedLogin = (isCards || isClock || isDark || isCatch) ? null : state.rigTarget;
+  const isSanta = state.miniGame === 'santa';   // стример сам выбирает подарок
+  let riggedLogin = (isCards || isClock || isDark || isCatch || isSanta) ? null : state.rigTarget;
 
   if (riggedLogin) {
     state.rigTarget = null;
@@ -1749,6 +1750,7 @@ async function pickWinner() {
   if (isCards) { await showCardsPick(pool, null); return; }
   if (isDark) { await showDarkShot(pool); return; }
   if (isCatch) { await showCatchLight(pool); return; }
+  if (isSanta) { await showSanta(pool); return; }
   await showWinnerWithSpin(winnerLogin);
 }
 
@@ -2403,6 +2405,114 @@ async function showDarkShot(pool) {
   fillWinnerInfo(pickedLogin);
 }
 
+/* === ПОДАРКИ САНТЫ: сани пролетают над полем и сбрасывают разные подарки, стример кликает по любому === */
+let santaRunId = 0;
+const SANTA_MAX_GIFTS = 24;
+function santaShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Подарок номер i: цвет, форма и узор подобраны так, что все 24 различаются
+function santaGiftSvg(i) {
+  const colors = ['#e63946', '#2a9d4a', '#2563eb', '#8b3fd1', '#f4a21f', '#e0488b', '#0fa3a3', '#a3262f', '#1d3f8f', '#5aa31f', '#d9541e', '#4b4f63'];
+  const color = colors[i % 12], ribbon = ['#ffe066', '#ffffff', '#ff5a5a', '#7ee0ff'][(i + Math.floor(i / 4)) % 4];
+  const shape = ['square', 'wide', 'tall', 'round'][(i + Math.floor(i / 12)) % 4];
+  const [x, y, w, h] = { square: [18, 34, 64, 60], wide: [8, 48, 84, 46], tall: [27, 24, 46, 70], round: [16, 38, 68, 56] }[shape];
+  const rx = shape === 'round' ? 24 : 5;
+  const box = `x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"`;
+  const bow = `M50 ${y} C30 ${y - 4} 22 ${y - 24} 36 ${y - 20} C45 ${y - 17} 49 ${y - 7} 50 ${y} C51 ${y - 7} 55 ${y - 17} 64 ${y - 20} C78 ${y - 24} 70 ${y - 4} 50 ${y}Z`;
+  const dots = (fn) => [0.2, 0.8].map((fx) => [0.28, 0.72].map((fy) => fn(x + w * fx, y + h * fy)).join('')).join('');
+  const pattern = [
+    dots((px, py) => `<circle cx="${px}" cy="${py}" r="4.5" fill="#fff" opacity="0.75"/>`),
+    [0.18, 0.76].map((fx) => `<rect x="${x + w * fx}" y="${y + 3}" width="5" height="${h - 6}" fill="#fff" opacity="0.5"/>`).join(''),
+    dots((px, py) => `<path d="M${px - 5} ${py}h10M${px} ${py - 5}v10M${px - 4} ${py - 4}l8 8M${px - 4} ${py + 4}l8 -8" stroke="#fff" stroke-width="1.5" opacity="0.8"/>`),
+    dots((px, py) => `<path d="M${px} ${py - 7}l6 7-6 7-6-7z" fill="#ffe9a8" opacity="0.85"/>`)
+  ][(Math.floor(i / 3) + i) % 4];
+  return `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="95" rx="${w / 2 + 5}" ry="5" fill="rgba(30,60,110,0.28)"/>`
+    + `<g class="santa-glow" fill="none" stroke="#ffcc33" stroke-linejoin="round"><rect ${box} stroke-width="11" opacity="0.45"/><path d="${bow}" stroke-width="11" opacity="0.45"/><rect ${box} stroke-width="5"/><path d="${bow}" stroke-width="5"/></g>`
+    + `<rect ${box} fill="${color}"/>${pattern}<rect x="45" y="${y}" width="10" height="${h}" fill="${ribbon}"/><rect x="${x}" y="${y + h * 0.42}" width="${w}" height="9" fill="${ribbon}"/>`
+    + `<rect ${box} fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="2"/><path d="${bow}" fill="${ribbon}" stroke="rgba(0,0,0,0.35)" stroke-width="2"/></svg>`;
+}
+async function playSanta(pool, runId) {
+  const alive = () => runId === santaRunId && !spinCancel;
+  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
+  const view = document.getElementById('spin-santa'), stage = document.getElementById('santa-stage');
+  const layer = document.getElementById('santa-gifts'), sleigh = document.getElementById('santa-sleigh'), header = document.getElementById('santa-header');
+  const setHeader = (t, pick) => { header.textContent = t; header.classList.toggle('pick', !!pick); };
+  layer.innerHTML = ''; stage.classList.remove('ready', 'done'); view.hidden = false;
+  stage.querySelectorAll('.santa-name').forEach((e) => e.remove());
+
+  const all = santaShuffle([...new Set(pool)]);
+  const logins = all.slice(0, SANTA_MAX_GIFTS), n = logins.length;
+  if (!n) return null;
+  const rows = n <= 6 ? 1 : n <= 14 ? 2 : 3, cols = Math.ceil(n / rows);
+  const looks = santaShuffle([...Array(SANTA_MAX_GIFTS).keys()]);
+  const gifts = logins.map((login, i) => {
+    const col = Math.floor(i / rows), row = i % rows;
+    const x = 8 + 84 * (col + 0.5) / cols + (rows > 1 ? (row - (rows - 1) / 2) * 2.5 : 0);
+    const y = rows === 1 ? 78 : rows === 2 ? 66 + row * 22 : 59 + row * 17;
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'santa-gift'; el.disabled = true;
+    el.setAttribute('aria-label', 'Подарок ' + (i + 1)); el.innerHTML = santaGiftSvg(looks[i]);
+    el.style.left = x + '%'; el.style.top = y + '%'; el.style.zIndex = String(row + 1); el.style.visibility = 'hidden';
+    layer.appendChild(el);
+    return { login, el, x, y };
+  });
+
+  // Пролёт саней слева направо; подарок падает, когда сани оказываются над ним
+  setHeader(all.length > n ? `🎅 Санта летит · подарков ${n} на случайных ${n} из ${all.length}` : '🎅 Санта сбрасывает подарки…');
+  const FLIGHT = 7000, FROM = -14, TO = 114, SKY = 17;
+  sleigh.style.visibility = 'visible';
+  sleigh.animate([{ left: FROM + '%' }, { left: TO + '%' }], { duration: FLIGHT, easing: 'linear', fill: 'forwards' });
+  const start = performance.now();
+  const queue = [...gifts].sort((a, b) => a.x - b.x);
+  for (const g of queue) {
+    const dropAt = FLIGHT * (g.x - FROM) / (TO - FROM);
+    await sleep(Math.max(0, dropAt - (performance.now() - start)));
+    if (!alive()) return null;
+    g.el.style.visibility = 'visible';
+    g.el.animate([
+      { top: SKY + '%', transform: 'translate(-50%, -80%) rotate(-25deg) scale(0.5)' },
+      { top: g.y + '%', transform: 'translate(-50%, -80%) rotate(0deg) scale(1)', offset: 0.82 },
+      { top: (g.y - 3) + '%', transform: 'translate(-50%, -80%) rotate(4deg) scale(1)', offset: 0.91 },
+      { top: g.y + '%', transform: 'translate(-50%, -80%) rotate(0deg) scale(1)' }
+    ], { duration: 1100, easing: 'ease-in' });
+  }
+  await sleep(Math.max(1200, FLIGHT - (performance.now() - start)));
+  if (!alive()) return null;
+  sleigh.style.visibility = 'hidden';
+
+  stage.classList.add('ready'); gifts.forEach((g) => { g.el.disabled = false; });
+  setHeader('🎁 Выберите любой подарок', true);
+  const chosen = await new Promise((resolve) => {
+    const poll = setInterval(() => { if (!alive()) { clearInterval(poll); resolve(null); } }, 150);
+    gifts.forEach((g) => { g.el.onclick = () => { clearInterval(poll); resolve(g); }; });
+  });
+  gifts.forEach((g) => { g.el.onclick = null; g.el.disabled = true; });
+  if (!chosen || !alive()) return null;
+
+  const name = state.users.get(chosen.login) || chosen.login;
+  stage.classList.remove('ready'); stage.classList.add('done'); chosen.el.classList.add('chosen');
+  const tag = document.createElement('div'); tag.className = 'santa-name'; tag.textContent = name; stage.appendChild(tag);
+  setHeader('🎉 В подарке: ' + name);
+  try { burstConfetti(stage, stage.clientWidth * chosen.x / 100, stage.clientHeight * (chosen.y - 5) / 100, 36); } catch (e) {}
+  await sleep(2300);
+  return alive() ? chosen.login : null;
+}
+async function showSanta(pool) {
+  const runId = ++santaRunId;
+  clearWinnerTimer(); state.winnerHasResponded = false; state.isSpinning = true; spinCancel = false; state.currentWinner = null;
+  els.modal.classList.add('active'); els.modalContent.classList.add('spinning');
+  els.winnerMessages.innerHTML = ''; els.winnerTimer.textContent = '0:00'; els.winnerTimer.classList.remove('timer-done');
+  els.modalPayoutInput.value = ''; els.modalSpin.hidden = false;
+  if (els.modalDepInput) els.modalDepInput.value = '';
+  updateCommitButton();
+  const login = await playSanta(pool, runId);
+  if (runId !== santaRunId) return;   // уже запущена новая игра
+  const view = document.getElementById('spin-santa');
+  if (spinCancel || !login) { els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true; view.hidden = true; state.isSpinning = false; return; }
+  state.currentWinner = login; state.winnerSelectedAt = Date.now();
+  els.winnerName.textContent = state.users.get(login) || login;
+  els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true; view.hidden = true; state.isSpinning = false;
+  fillWinnerInfo(login);
+}
+
 /* === ПОЙМАЙ ОГОНЁК: огонёк бежит по кругу из ников, стример жмёт «СТОП», огонёк по инерции проезжает ещё немного === */
 let catchRunId = 0;   // номер запуска: закрыли игру и запустили заново — старый запуск сам останавливается
 async function playCatchLight(pool) {
@@ -2651,6 +2761,7 @@ function closeWinnerModal() {
   }
   els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true;
   els.spinRoulette.hidden = true; els.spinDrum.hidden = true; els.spinCase.hidden = true; els.spinCards.hidden = true; els.spinWheel.hidden = true; els.spinBingo.hidden = true; els.spinHotPotato.hidden = true; els.spinLaser.hidden = true; els.spinZeus.hidden = true; els.spinElevator.hidden = true; els.spinSpotlight.hidden = true; els.spinClock.hidden = true; els.spinBomb.hidden = true;
+  document.getElementById('spin-santa').hidden = true;
   [els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch].forEach((el) => { if (el) el.hidden = true; });
   els.modalPayoutInput.value = ''; clearWinnerTimer(); state.currentWinner = null;
   if (els.modalDepInput) els.modalDepInput.value = '';
