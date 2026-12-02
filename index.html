@@ -20,11 +20,16 @@
 
     <div class="keyword-box">
       <span class="keyword-label">🔑 Ключевое слово:</span>
-            <input type="text" id="keyword-input" class="keyword-input" placeholder="Пусто = любое сообщение" maxlength="50" autocomplete="off" spellcheck="false" />
+      <input type="text" id="keyword-input" class="keyword-input" placeholder="Пусто = любое сообщение" maxlength="50" autocomplete="off" spellcheck="false" />
+      <span class="keyword-label">🚪 Слово выхода:</span>
+      <input type="text" id="leave-input" class="keyword-input" value="-" placeholder="Пусто = выключено" maxlength="50" autocomplete="off" spellcheck="false" title="Кто напишет это слово, пропадёт из списка участников" />
     </div>
 
-    <div class="logo">
-      <span class="logo-text">EnergyRoll</span>
+    <div class="header-center">
+      <div class="logo">
+        <span class="logo-text">EnergyRoll</span>
+      </div>
+      <button id="auctions-btn" class="auctions-btn" type="button" title="Открыть аукционы в новой вкладке">🔨 Аукционы</button>
     </div>
 
     <div id="auth-section">

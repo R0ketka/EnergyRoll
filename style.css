@@ -76,20 +76,27 @@ header::after {
 }
 /* Шапка: слева ключевое слово, по центру EnergyRoll, справа подключение */
 header > .keyword-box { grid-column: 1; grid-row: 1; justify-self: end; }
-header > .logo { grid-column: 2; grid-row: 1; justify-self: center; }
+header > .header-center { grid-column: 2; grid-row: 1; justify-self: center; }
 header > #auth-section { grid-column: 3; grid-row: 1; justify-self: start; margin-left: 0; }
 header > .rig-wrapper { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); }
 @media (max-width: 1180px) {
   header { grid-template-columns: 1fr; justify-items: center; row-gap: 10px; }
-  header > .keyword-box, header > .logo, header > #auth-section { grid-column: 1; grid-row: auto; justify-self: center; }
-  header > .logo { order: -1; }
+  header > .keyword-box, header > .header-center, header > #auth-section { grid-column: 1; grid-row: auto; justify-self: center; }
+  header > .header-center { order: -1; }
 }
 .logo { font-size: 22px; font-weight: 800; letter-spacing: 0.3px; display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
 .logo-text { 
   background: linear-gradient(135deg, #ffffff 0%, #ffe0e8 30%, var(--accent) 100%); 
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; 
 }
-.keyword-box { display: flex; align-items: center; gap: 10px; }
+.keyword-box { display: grid; grid-template-columns: auto auto; align-items: center; gap: 8px 10px; }
+.header-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.auctions-btn { 
+  font-family: inherit; font-size: 13px; font-weight: 800; color: #fff; cursor: pointer; white-space: nowrap; 
+  padding: 7px 22px; border-radius: 999px; border: 1px solid var(--accent); background: var(--bg-tertiary); 
+  transition: background 0.2s ease; 
+}
+.auctions-btn:hover { background: var(--accent); }
 .keyword-label { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
 .keyword-input { 
   background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border); border-radius: var(--r-md); 
@@ -126,7 +133,7 @@ header > .rig-wrapper { position: absolute; left: 26px; top: 50%; transform: tra
 main { 
   display: flex;
   gap: 8px;
-  height: calc(100vh - 130px);
+  height: calc(100vh - 158px);
   align-items: stretch;
 }
 

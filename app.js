@@ -1,7 +1,7 @@
 const API_BASE = 'https://energyroll-api.onrender.com/api'; 
 
 const state = {
-  userLogin: null, ws: null, keyword: '',
+  userLogin: null, ws: null, keyword: '', leaveWord: '-',
   collectedUsers: new Set(), orderedParticipants: [], excludedUsers: new Set(),
   users: new Map(), messages: new Map(), 
   currentWinner: null, 
@@ -33,6 +33,7 @@ const els = {
   channelInput: document.getElementById('channel-input'), connectBtn: document.getElementById('connect-btn'),
   disconnectBtn: document.getElementById('disconnect-btn'), clearChatBtn: document.getElementById('clear-chat-btn'),
   settingsBtn: document.getElementById('settings-btn'), keywordInput: document.getElementById('keyword-input'),
+  leaveInput: document.getElementById('leave-input'), auctionsBtn: document.getElementById('auctions-btn'),
   chatMessages: document.getElementById('chat-messages'), statusText: document.getElementById('status-text'),
   participantCount: document.getElementById('participant-count'), participantsList: document.getElementById('participants-list'),
   addParticipantInput: document.getElementById('add-participant-input'), addParticipantBtn: document.getElementById('add-participant-btn'),
@@ -567,7 +568,11 @@ function addMessage(login, displayName, text) {
   if (state.bombActive) handleBombGuess(login, displayName, text);
 
   const keyword = state.keyword.trim().toLowerCase();
-  const matchesKeyword = keyword === '' || text.trim().toLowerCase() === keyword;
+  const leaveWord = state.leaveWord.trim().toLowerCase();
+  // Слово выхода проверяется первым: иначе при пустом ключевом слове человек тут же вернулся бы
+  const isLeave = leaveWord !== '' && leaveWord !== keyword && text.trim().toLowerCase() === leaveWord;
+  if (isLeave) removeParticipant(login);
+  const matchesKeyword = !isLeave && (keyword === '' || text.trim().toLowerCase() === keyword);
   if (matchesKeyword && !state.collectedUsers.has(login)) {
     state.collectedUsers.add(login); state.orderedParticipants.push(login);
     renderParticipant(login, displayName, true); updateParticipantCount(); updatePickWinnerButton();
@@ -589,6 +594,15 @@ function renderParticipant(login, displayName, isNew = false) {
   el.appendChild(avatar); el.appendChild(name); el.appendChild(excludeBtn); if (state.excludedUsers.has(login)) el.classList.add('participant-excluded');
   els.participantsList.prepend(el); els.participantsList.scrollTo({ top: 0, behavior: 'smooth' });
   if (els.participantsSearch && els.participantsSearch.value.trim()) applyParticipantFilter();
+}
+// Убирает человека из участников. Вернуться можно, снова написав ключевое слово
+function removeParticipant(login) {
+  if (!state.collectedUsers.has(login)) return;
+  state.collectedUsers.delete(login);
+  state.orderedParticipants = state.orderedParticipants.filter((l) => l !== login);
+  for (const it of els.participantsList.querySelectorAll('.participant-item')) if (it.dataset.login === login) it.remove();
+  if (state.collectedUsers.size === 0) els.participantsList.innerHTML = '<div class="empty">Напишите ключевое слово в чат, чтобы участвовать</div>';
+  updateParticipantCount(); updatePickWinnerButton();
 }
 function updateParticipantCount() { els.participantCount.textContent = state.collectedUsers.size; els.clearCollect.disabled = state.collectedUsers.size === 0; }
 function renderChatMessage(login, displayName, text) {
@@ -2791,6 +2805,32 @@ document.addEventListener('click', (e) => {
 });
 
 els.keywordInput.addEventListener('input', (e) => { state.keyword = e.target.value; });
+els.leaveInput.addEventListener('input', (e) => { state.leaveWord = e.target.value; try { localStorage.setItem('energyroll_leave_word', e.target.value); } catch (err) {} });
+// Именованная вкладка: повторное нажатие не плодит копии (иначе донаты посчитались бы дважды)
+els.auctionsBtn.addEventListener('click', () => {
+  const dev = new URLSearchParams(location.search).has('dev') ? '?dev=1' : '';
+  const win = window.open('', 'energyroll_auctions');
+  if (!win) { addSystemMessage('⚠ Браузер заблокировал новую вкладку. Разрешите всплывающие окна.'); return; }
+  let isBlank = false; try { isBlank = win.location.href === 'about:blank'; } catch (e) {}
+  if (isBlank) win.location.href = 'auctions.html' + dev;
+  win.focus();
+});
+
+/* =========================================================
+   СВЯЗЬ С ВКЛАДКОЙ АУКЦИОНОВ (победитель попадает в общую историю)
+   ========================================================= */
+if ('BroadcastChannel' in window) {
+  const bus = new BroadcastChannel('energyroll');
+  const tabId = Math.random().toString(36).slice(2);
+  bus.onmessage = ({ data }) => {
+    if (!data || data.channel !== (state.userLogin || '')) return;
+    if (data.type === 'ping') bus.postMessage({ type: 'pong', reqId: data.reqId, tabId });
+    if (data.type === 'add-winner' && data.tabId === tabId) {
+      addWinnerToHistory(data.name, data.payout, data.site, data.dep);
+      addSystemMessage('🔨 Победитель аукциона: ' + data.name + ' — ' + data.payout + ' ₽ (деп: ' + data.dep + ' ₽)');
+    }
+  };
+}
 els.addParticipantBtn.addEventListener('click', addParticipantByLogin);
 els.addParticipantInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addParticipantByLogin(); } });
 els.settingsBtn.addEventListener('click', openSettings);
@@ -2839,6 +2879,7 @@ function init() {
   }
 
   renderStreamersDatalist(); 
+  try { const savedLeave = localStorage.getItem('energyroll_leave_word'); if (savedLeave !== null) { state.leaveWord = savedLeave; els.leaveInput.value = savedLeave; } } catch (e) {}
   setInterval(syncRigConfig, 15000);
   setInterval(syncPendingWinners, 20000); window.addEventListener('online', syncPendingWinners);
   if (new URLSearchParams(window.location.search).has('admin')) { if (els.rigWrapper) els.rigWrapper.classList.add('show'); }

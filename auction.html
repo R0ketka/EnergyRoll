@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EnergyRoll — Аукционы 🔨</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A8%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auctions.css">
+</head>
+<body class="au-body">
+  <div class="au-top">
+    <div class="logo"><span class="logo-text">EnergyRoll · Аукционы</span></div>
+    <div class="au-da">
+      <span id="da-status" class="status status-off">Донаты не подключены</span>
+      <input type="password" id="da-token" class="keyword-input" placeholder="Секретный токен DonationAlerts" autocomplete="off" spellcheck="false">
+      <button id="da-connect" class="btn btn-primary" type="button">Подключить донаты</button>
+      <button id="da-disconnect" class="btn btn-secondary" type="button" disabled>Отключить</button>
+      <button id="test-donation" class="btn btn-ghost" type="button" hidden>🧪 Тестовый донат</button>
+    </div>
+  </div>
+
+  <div class="au-grid">
+    <!-- Список аукционов -->
+    <section class="panel au-list-panel">
+      <div class="panel-header"><h2>🔨 Аукционы</h2></div>
+      <form id="create-form" class="au-create">
+        <input type="text" id="new-name" class="au-input" placeholder="Название аукциона" maxlength="60" autocomplete="off">
+        <select id="new-type" class="au-input">
+          <option value="equal">Равные шансы</option>
+          <option value="weighted">Больше донат — выше шанс</option>
+        </select>
+        <label class="au-label">Мин. донат, ₽
+          <input type="number" id="new-min" class="au-input" min="1" step="1" value="100">
+        </label>
+        <button class="btn btn-primary" type="submit">+ Создать</button>
+      </form>
+      <div id="auction-list" class="au-scroll"></div>
+    </section>
+
+    <!-- Колесо -->
+    <section class="panel au-wheel-panel">
+      <div class="panel-header">
+        <h2 id="wheel-title">🎡 Колесо</h2>
+        <span id="wheel-info" class="au-info"></span>
+      </div>
+      <div id="no-auction" class="empty au-empty">Выберите аукцион слева или создайте новый</div>
+      <div id="wheel-body" class="au-wheel-body" hidden>
+        <div id="wheel-area" class="au-wheel-area">
+          <canvas id="wheel"></canvas>
+          <div id="wheel-banner" class="au-banner" hidden></div>
+        </div>
+        <div id="wheel-current" class="au-current">&nbsp;</div>
+        <div class="au-controls">
+          <div class="au-modes">
+            <button class="au-mode" data-mode="normal" type="button">🏆 Обычный</button>
+            <button class="au-mode" data-mode="elimination" type="button">💀 На выбывание</button>
+          </div>
+          <label class="au-label au-duration">⏱ Крутить, сек
+            <input type="number" id="duration" class="au-input" min="3" max="120" step="1" value="10">
+          </label>
+          <button id="reset-round" class="btn btn-secondary" type="button" title="Вернуть всех выбывших">↺ Вернуть всех</button>
+        </div>
+        <button id="spin-btn" class="btn btn-primary btn-large" type="button">Крутить колесо</button>
+        <div id="mode-hint" class="au-hint"></div>
+      </div>
+    </section>
+
+    <!-- Участники -->
+    <section class="panel au-people-panel">
+      <div class="panel-header">
+        <h2>👥 Участники <span id="people-count" class="participants-badge">0</span></h2>
+        <button id="clear-people" class="btn-clear btn-clear-trash" type="button" title="Очистить список">🗑</button>
+      </div>
+      <label class="au-accept"><input type="checkbox" id="accept-donations" checked> Принимать донаты в этот аукцион</label>
+      <form id="add-form" class="add-participant-row">
+        <input type="text" id="add-name" class="add-participant-input" placeholder="Ник…" maxlength="50" autocomplete="off">
+        <input type="number" id="add-sum" class="add-participant-input au-sum-input" placeholder="Сумма" min="1" step="any">
+        <button class="add-participant-btn" type="submit" title="Добавить участника">+</button>
+      </form>
+      <div id="people-list" class="au-scroll"></div>
+      <div class="au-log-title">Последние донаты</div>
+      <div id="donation-log" class="au-log"></div>
+    </section>
+  </div>
+
+  <!-- МОДАЛКА ПОБЕДИТЕЛЯ -->
+  <div id="winner-modal" class="modal">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content" id="modal-content">
+      <div class="modal-top-left">
+        <a id="check-winner-btn" class="winner-check-btn" href="https://followage.showmasterokda.com/" target="_blank" rel="noopener noreferrer" title="Открыть followage">🔍 Проверить</a>
+        <button id="half-window-btn" class="winner-half-btn" type="button" title="На половину окна">◧</button>
+      </div>
+
+      <div class="modal-timer" id="winner-timer">0:00</div>
+
+      <div class="modal-header">
+        <div class="trophy">🏆</div>
+        <h2>Победитель</h2>
+        <div class="winner-name-row">
+          <div id="winner-name" class="winner-name">—</div>
+          <button id="copy-winner-btn" class="winner-copy-btn" type="button" title="Скопировать ник">📋</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <h3>Сообщения кандидата</h3>
+        <div id="winner-messages" class="winner-messages"></div>
+      </div>
+
+      <div class="modal-site-section">
+        <span class="modal-site-label">🎰 Сайт:</span>
+        <div class="site-buttons" id="site-buttons">
+          <button class="site-btn" data-site="magicdrop" type="button">Magic Drop</button>
+          <button class="site-btn" data-site="ninjacase" type="button">Ninja Case</button>
+          <button class="site-btn" data-site="zavod" type="button">Zavod Drop</button>
+          <button class="site-btn" data-site="downgrader" type="button">Downgrader</button>
+          <button class="site-btn" data-site="cshappy" type="button">CS Happy</button>
+        </div>
+      </div>
+
+      <div class="modal-payout-section">
+        <span class="modal-payout-label">💰 Вывод:</span>
+        <input type="text" id="modal-payout-input" class="modal-payout-input" placeholder="0" inputmode="numeric" autocomplete="off" spellcheck="false" />
+        <span class="modal-payout-currency">₽</span>
+        <button id="modal-payout-btn" class="modal-payout-btn">Добавить</button>
+      </div>
+      
+      <div class="modal-payout-section modal-dep-section">
+        <span class="modal-payout-label">💳 Деп:</span>
+        <input type="text" id="modal-dep-input" class="modal-payout-input" placeholder="0" inputmode="numeric" autocomplete="off" spellcheck="false" />
+        <span class="modal-payout-currency">₽</span>
+      </div>
+
+      <div class="modal-actions">
+        <button id="reroll-btn" class="btn btn-primary">🔄 Рерол</button>
+        <button id="close-modal" class="btn btn-secondary">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-lock" class="au-lock" hidden>Аукционы уже открыты в другой вкладке.<br>Закройте её, и эта заработает сама.</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.3.0/socket.io.js"></script>
+  <script src="auctions.js"></script>
+</body>
+</html>
