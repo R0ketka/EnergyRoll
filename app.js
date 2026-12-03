@@ -2425,10 +2425,45 @@ function santaGiftSvg(i) {
     dots((px, py) => `<path d="M${px - 5} ${py}h10M${px} ${py - 5}v10M${px - 4} ${py - 4}l8 8M${px - 4} ${py + 4}l8 -8" stroke="#fff" stroke-width="1.5" opacity="0.8"/>`),
     dots((px, py) => `<path d="M${px} ${py - 7}l6 7-6 7-6-7z" fill="#ffe9a8" opacity="0.85"/>`)
   ][(Math.floor(i / 3) + i) % 4];
-  return `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="95" rx="${w / 2 + 5}" ry="5" fill="rgba(30,60,110,0.28)"/>`
+  const lid = `x="${x - 3}" y="${y - 2}" width="${w + 6}" height="14" rx="4"`;
+  const edge = 'stroke="rgba(0,0,0,0.35)" stroke-width="2"';
+  const html = `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="95" rx="${w / 2 + 5}" ry="5" fill="rgba(30,60,110,0.28)"/>`
     + `<g class="santa-glow" fill="none" stroke="#ffcc33" stroke-linejoin="round"><rect ${box} stroke-width="11" opacity="0.45"/><path d="${bow}" stroke-width="11" opacity="0.45"/><rect ${box} stroke-width="5"/><path d="${bow}" stroke-width="5"/></g>`
+    // внутренность и свет видны, когда крышка слетела
+    + `<g class="santa-inside"><g class="santa-rays" style="transform-origin:50px ${y + 4}px">`
+    + [...Array(12).keys()].map((k) => `<path d="M50 ${y + 4}L46 ${y - 46}L54 ${y - 46}Z" fill="#ffe27a" opacity="0.55" transform="rotate(${k * 30} 50 ${y + 4})"/>`).join('')
+    + `</g><ellipse cx="50" cy="${y + 3}" rx="${w / 2 - 3}" ry="7" fill="#fff6bf"/></g>`
     + `<rect ${box} fill="${color}"/>${pattern}<rect x="45" y="${y}" width="10" height="${h}" fill="${ribbon}"/><rect x="${x}" y="${y + h * 0.42}" width="${w}" height="9" fill="${ribbon}"/>`
-    + `<rect ${box} fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="2"/><path d="${bow}" fill="${ribbon}" stroke="rgba(0,0,0,0.35)" stroke-width="2"/></svg>`;
+    + `<rect ${box} fill="none" ${edge}/>`
+    + `<g class="santa-lid" style="transform-origin:50px ${y}px"><rect ${lid} fill="${color}"/><rect x="45" y="${y - 2}" width="10" height="14" fill="${ribbon}"/><rect ${lid} fill="rgba(255,255,255,0.18)" ${edge}/>`
+    + `<path d="${bow}" fill="${ribbon}" ${edge} transform="translate(0 -2)"/></g></svg>`;
+  return { html, bodyTop: y + 14, bodyHeight: h - 17, bodyLeft: x, bodyWidth: w };
+}
+// Открытие: подарок летит в центр, трясётся, крышка слетает, на самом подарке появляется ник
+async function openSantaGift(stage, gift, name, alive, setHeader) {
+  const el = gift.el, look = gift.look;
+  setHeader('🎁 Открываем подарок…');
+  stage.classList.remove('ready'); stage.classList.add('done'); el.classList.add('chosen');
+  el.style.left = '50%'; el.style.top = '84%'; el.style.width = '34%';
+  await sleep(850); if (!alive()) return false;
+  el.classList.add('shaking');
+  await sleep(1100); if (!alive()) return false;
+  el.classList.remove('shaking'); el.classList.add('opened');
+  try { burstConfetti(stage, stage.clientWidth / 2, stage.clientHeight * 0.55, 60); } catch (e) {}
+  const tag = document.createElement('span'); tag.className = 'santa-nick';
+  const text = document.createElement('span'); text.textContent = name; tag.appendChild(text);
+  tag.style.left = (look.bodyLeft + 2) + '%'; tag.style.width = (look.bodyWidth - 4) + '%';
+  tag.style.top = look.bodyTop + '%'; tag.style.height = look.bodyHeight + '%';
+  el.appendChild(tag);
+  // длинный ник уменьшаем; если и мелким не помещается в строку, переносим на несколько строк
+  let size = Math.round(el.clientWidth * 0.12);
+  const tooBig = () => text.scrollWidth > text.clientWidth + 1 || text.offsetWidth > tag.clientWidth || text.offsetHeight > tag.clientHeight;
+  text.style.fontSize = size + 'px';
+  while (size > el.clientWidth * 0.07 && tooBig()) text.style.fontSize = (--size) + 'px';
+  if (tooBig()) { text.classList.add('wrap'); while (size > 11 && tooBig()) text.style.fontSize = (--size) + 'px'; }
+  setHeader('🎉 В подарке: ' + name);
+  await sleep(3200);
+  return alive();
 }
 async function playSanta(pool, runId) {
   const alive = () => runId === santaRunId && !spinCancel;
@@ -2437,8 +2472,7 @@ async function playSanta(pool, runId) {
   const layer = document.getElementById('santa-gifts'), sleigh = document.getElementById('santa-sleigh'), header = document.getElementById('santa-header');
   const setHeader = (t, pick) => { header.textContent = t; header.classList.toggle('pick', !!pick); };
   layer.innerHTML = ''; stage.classList.remove('ready', 'done'); view.hidden = false;
-  stage.querySelectorAll('.santa-name').forEach((e) => e.remove());
-
+  
   const all = santaShuffle([...new Set(pool)]);
   const logins = all.slice(0, SANTA_MAX_GIFTS), n = logins.length;
   if (!n) return null;
@@ -2449,21 +2483,22 @@ async function playSanta(pool, runId) {
     const x = 8 + 84 * (col + 0.5) / cols + (rows > 1 ? (row - (rows - 1) / 2) * 2.5 : 0);
     const y = rows === 1 ? 78 : rows === 2 ? 66 + row * 22 : 59 + row * 17;
     const el = document.createElement('button'); el.type = 'button'; el.className = 'santa-gift'; el.disabled = true;
-    el.setAttribute('aria-label', 'Подарок ' + (i + 1)); el.innerHTML = santaGiftSvg(looks[i]);
+    const look = santaGiftSvg(looks[i]);
+    el.setAttribute('aria-label', 'Подарок ' + (i + 1)); el.innerHTML = look.html;
     el.style.left = x + '%'; el.style.top = y + '%'; el.style.zIndex = String(row + 1); el.style.visibility = 'hidden';
     layer.appendChild(el);
-    return { login, el, x, y };
+    return { login, el, x, y, look };
   });
 
   // Пролёт саней слева направо; подарок падает, когда сани оказываются над ним
   setHeader(all.length > n ? `🎅 Санта летит · подарков ${n} на случайных ${n} из ${all.length}` : '🎅 Санта сбрасывает подарки…');
-  const FLIGHT = 7000, FROM = -14, TO = 114, SKY = 17;
+  const FLIGHT = 8000, FROM = -20, TO = 132, SKY = 25, DROP = 12;   // DROP: сани позади центра упряжки, в % сцены
   sleigh.style.visibility = 'visible';
   sleigh.animate([{ left: FROM + '%' }, { left: TO + '%' }], { duration: FLIGHT, easing: 'linear', fill: 'forwards' });
   const start = performance.now();
   const queue = [...gifts].sort((a, b) => a.x - b.x);
   for (const g of queue) {
-    const dropAt = FLIGHT * (g.x - FROM) / (TO - FROM);
+    const dropAt = FLIGHT * (g.x + DROP - FROM) / (TO - FROM);
     await sleep(Math.max(0, dropAt - (performance.now() - start)));
     if (!alive()) return null;
     g.el.style.visibility = 'visible';
@@ -2488,12 +2523,7 @@ async function playSanta(pool, runId) {
   if (!chosen || !alive()) return null;
 
   const name = state.users.get(chosen.login) || chosen.login;
-  stage.classList.remove('ready'); stage.classList.add('done'); chosen.el.classList.add('chosen');
-  const tag = document.createElement('div'); tag.className = 'santa-name'; tag.textContent = name; stage.appendChild(tag);
-  setHeader('🎉 В подарке: ' + name);
-  try { burstConfetti(stage, stage.clientWidth * chosen.x / 100, stage.clientHeight * (chosen.y - 5) / 100, 36); } catch (e) {}
-  await sleep(2300);
-  return alive() ? chosen.login : null;
+  return (await openSantaGift(stage, chosen, name, alive, setHeader)) ? chosen.login : null;
 }
 async function showSanta(pool) {
   const runId = ++santaRunId;
