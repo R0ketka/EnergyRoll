@@ -2938,7 +2938,7 @@ if ('BroadcastChannel' in window) {
     if (data.type === 'ping') bus.postMessage({ type: 'pong', reqId: data.reqId, tabId });
     if (data.type === 'add-winner' && data.tabId === tabId) {
       addWinnerToHistory(data.name, data.payout, data.site, data.dep);
-      addSystemMessage('🔨 Победитель аукциона: ' + data.name + ' — ' + data.payout + ' ₽ (деп: ' + data.dep + ' ₽)');
+      addSystemMessage('🎁 Победитель розыгрыша: ' + data.name + ' — ' + data.payout + ' ₽ (деп: ' + data.dep + ' ₽)');
     }
   };
 }

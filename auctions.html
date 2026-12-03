@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EnergyRoll — Аукционы 🔨</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A8%3C/text%3E%3C/svg%3E">
+  <title>EnergyRoll — Розыгрыши 🎁</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="auctions.css">
 </head>
 <body class="au-body">
   <div class="au-top">
-    <div class="logo"><span class="logo-text">EnergyRoll · Аукционы</span></div>
+    <div class="logo"><span class="logo-text">EnergyRoll · Розыгрыши</span></div>
     <div class="au-da">
       <span id="da-status" class="status status-off">Донаты не подключены</span>
       <input type="password" id="da-token" class="keyword-input" placeholder="Секретный токен DonationAlerts" autocomplete="off" spellcheck="false">
@@ -21,11 +21,11 @@
   </div>
 
   <div class="au-grid">
-    <!-- Список аукционов -->
+    <!-- Список розыгрышей -->
     <section class="panel au-list-panel">
-      <div class="panel-header"><h2>🔨 Аукционы</h2></div>
+      <div class="panel-header"><h2>🎁 Розыгрыши</h2></div>
       <form id="create-form" class="au-create">
-        <input type="text" id="new-name" class="au-input" placeholder="Название аукциона" maxlength="60" autocomplete="off">
+        <input type="text" id="new-name" class="au-input" placeholder="Название розыгрыша" maxlength="60" autocomplete="off">
         <select id="new-type" class="au-input">
           <option value="equal">Равные шансы</option>
           <option value="weighted">Больше донат — выше шанс</option>
@@ -44,7 +44,7 @@
         <h2 id="wheel-title">🎡 Колесо</h2>
         <span id="wheel-info" class="au-info"></span>
       </div>
-      <div id="no-auction" class="empty au-empty">Выберите аукцион слева или создайте новый</div>
+      <div id="no-auction" class="empty au-empty">Выберите розыгрыш слева или создайте новый</div>
       <div id="wheel-body" class="au-wheel-body" hidden>
         <div id="wheel-area" class="au-wheel-area">
           <canvas id="wheel"></canvas>
@@ -72,7 +72,7 @@
         <h2>👥 Участники <span id="people-count" class="participants-badge">0</span></h2>
         <button id="clear-people" class="btn-clear btn-clear-trash" type="button" title="Очистить список">🗑</button>
       </div>
-      <label class="au-accept"><input type="checkbox" id="accept-donations" checked> Принимать донаты в этот аукцион</label>
+      <label class="au-accept"><input type="checkbox" id="accept-donations" checked> Принимать донаты в этот розыгрыш</label>
       <form id="add-form" class="add-participant-row">
         <input type="text" id="add-name" class="add-participant-input" placeholder="Ник…" maxlength="50" autocomplete="off">
         <input type="number" id="add-sum" class="add-participant-input au-sum-input" placeholder="Сумма" min="1" step="any">
@@ -139,7 +139,7 @@
     </div>
   </div>
 
-  <div id="tab-lock" class="au-lock" hidden>Аукционы уже открыты в другой вкладке.<br>Закройте её, и эта заработает сама.</div>
+  <div id="tab-lock" class="au-lock" hidden>Розыгрыши уже открыты в другой вкладке.<br>Закройте её, и эта заработает сама.</div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.3.0/socket.io.js"></script>
   <script src="auctions.js"></script>

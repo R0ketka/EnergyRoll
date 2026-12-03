@@ -1,6 +1,6 @@
 /* ==========================================================
-   EnergyRoll — Аукционы
-   Данные аукционов хранятся в этом браузере (localStorage).
+   EnergyRoll — Розыгрыши
+   Данные розыгрышей хранятся в этом браузере (localStorage).
    Донаты приходят из DonationAlerts по секретному токену виджетов.
    ========================================================== */
 (function () {
@@ -155,16 +155,16 @@ function banner(text) { const b = $('wheel-banner'); b.textContent = text; b.hid
 function render() {
   const a = current();
   const list = $('auction-list'); list.innerHTML = '';
-  if (!data.auctions.length) list.appendChild(el('div', 'empty', 'Аукционов пока нет'));
+  if (!data.auctions.length) list.appendChild(el('div', 'empty', 'Розыгрышей пока нет'));
   for (const item of data.auctions) {
     const row = el('div', 'au-item' + (item.id === data.selected ? ' active' : ''));
     const info = el('div', 'au-item-info');
     const name = el('div', 'au-item-name', item.name); name.title = item.name;
     info.append(name, el('div', 'au-item-meta', (item.type === 'weighted' ? 'По сумме' : 'Равные') + ' · от ' + money(item.min) + ' · 👥 ' + item.people.length));
-    const del = el('button', 'participant-exclude-btn', '✕'); del.type = 'button'; del.title = 'Удалить аукцион'; del.disabled = spinning;
+    const del = el('button', 'participant-exclude-btn', '✕'); del.type = 'button'; del.title = 'Удалить розыгрыш'; del.disabled = spinning;
     del.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!confirm('Удалить аукцион «' + item.name + '» вместе с участниками?')) return;
+      if (!confirm('Удалить розыгрыш «' + item.name + '» вместе с участниками?')) return;
       data.auctions = data.auctions.filter((x) => x.id !== item.id);
       if (data.selected === item.id) data.selected = data.auctions[0] ? data.auctions[0].id : null;
       save(); render();
@@ -195,7 +195,7 @@ function render() {
       const name = el('span', 'participant-name', p.name); name.title = p.name;
       const sum = el('span', 'au-person-sum', money(a.type === 'equal' ? a.min : p.amount));
       const chance = el('span', 'au-person-chance', gone ? '—' : (weightOf(a, p) / total * 100).toFixed(1) + '%');
-      const del = el('button', 'participant-exclude-btn', '✕'); del.type = 'button'; del.title = 'Убрать из аукциона'; del.disabled = spinning;
+      const del = el('button', 'participant-exclude-btn', '✕'); del.type = 'button'; del.title = 'Убрать из розыгрыша'; del.disabled = spinning;
       del.addEventListener('click', () => { a.people = a.people.filter((x) => x !== p); save(); render(); });
       row.append(dot, name, sum, chance, del); people.appendChild(row);
     }
@@ -240,7 +240,7 @@ function receiveDonation(raw) {
   }
   const name = String(msg.username || '').trim() || 'Аноним ' + (id || Date.now()).slice(-4);
   const a = current();
-  if (!a) { log('⚠ ' + name + ' — ' + money(amount) + ': аукцион не выбран, не добавлен'); return; }
+  if (!a) { log('⚠ ' + name + ' — ' + money(amount) + ': розыгрыш не выбран, не добавлен'); return; }
   if (!a.accept) { log('⏸ ' + name + ' — ' + money(amount) + ': приём донатов выключен'); return; }
   const donation = { auctionId: a.id, name, amount };
   if (spinning) { queued.push(donation); log('⏳ ' + name + ' — ' + money(amount) + ': добавится после прокрута'); return; }
@@ -384,7 +384,7 @@ function bind() {
     $('add-name').value = ''; $('add-sum').value = ''; $('add-name').focus(); save(); render();
   });
   $('accept-donations').addEventListener('change', (e) => { const a = current(); if (a) { a.accept = e.target.checked; save(); } });
-  $('clear-people').addEventListener('click', () => { const a = current(); if (a && confirm('Очистить участников аукциона?')) { a.people = []; $('wheel-banner').hidden = true; $('wheel-current').textContent = ' '; save(); render(); } });
+  $('clear-people').addEventListener('click', () => { const a = current(); if (a && confirm('Очистить участников розыгрыша?')) { a.people = []; $('wheel-banner').hidden = true; $('wheel-current').textContent = ' '; save(); render(); } });
   $('reset-round').addEventListener('click', () => { const a = current(); if (!a) return; a.people.forEach((p) => { p.out = false; p.skip = false; }); $('wheel-banner').hidden = true; save(); render(); });
   document.querySelectorAll('.au-mode').forEach((b) => b.addEventListener('click', () => { data.mode = b.dataset.mode; $('wheel-banner').hidden = true; save(); render(); }));
   $('duration').addEventListener('change', () => { data.duration = Math.min(120, Math.max(3, Math.round(Number($('duration').value) || 10))); $('duration').value = data.duration; save(); });
@@ -438,7 +438,7 @@ function start() {
 }
 
 applyTheme();
-// Работает только одна вкладка аукционов, иначе каждый донат засчитался бы дважды
+// Работает только одна вкладка розыгрышей, иначе каждый донат засчитался бы дважды
 if (navigator.locks) {
   $('tab-lock').hidden = false;
   navigator.locks.request('energyroll_auctions', () => { $('tab-lock').hidden = true; start(); return new Promise(() => {}); });

@@ -75,14 +75,16 @@ header::after {
   background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.8; 
 }
 /* Шапка: слева ключевое слово, по центру EnergyRoll, справа подключение */
-header > .keyword-box { grid-column: 1; grid-row: 1; justify-self: end; }
+header > .header-left { grid-column: 1; grid-row: 1; justify-self: stretch; }
 header > .header-center { grid-column: 2; grid-row: 1; justify-self: center; }
 header > #auth-section { grid-column: 3; grid-row: 1; justify-self: start; margin-left: 0; }
 header > .rig-wrapper { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); }
+header > .auctions-btn { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); }
 @media (max-width: 1180px) {
   header { grid-template-columns: 1fr; justify-items: center; row-gap: 10px; }
-  header > .keyword-box, header > .header-center, header > #auth-section { grid-column: 1; grid-row: auto; justify-self: center; }
+  header > .header-left, header > .header-center, header > #auth-section { grid-column: 1; grid-row: auto; justify-self: center; }
   header > .header-center { order: -1; }
+  header > .auctions-btn { position: static; transform: none; order: -2; grid-column: 1; justify-self: center; }
 }
 .logo { font-size: 22px; font-weight: 800; letter-spacing: 0.3px; display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
 .logo-text { 
@@ -90,7 +92,8 @@ header > .rig-wrapper { position: absolute; left: 26px; top: 50%; transform: tra
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; 
 }
 .keyword-box { display: grid; grid-template-columns: auto auto; align-items: center; gap: 8px 10px; }
-.header-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.header-left { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.header-left .keyword-input { width: 100%; }
 .auctions-btn { 
   font-family: inherit; font-size: 13px; font-weight: 800; color: #fff; cursor: pointer; white-space: nowrap; 
   padding: 7px 22px; border-radius: 999px; border: 1px solid var(--accent); background: var(--bg-tertiary); 
