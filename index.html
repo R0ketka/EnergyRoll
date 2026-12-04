@@ -164,6 +164,11 @@
             <div class="minigame-info"><div class="minigame-title">Подарки Санты</div></div>
             <span class="minigame-check">✓</span>
           </button>
+          <button class="minigame-item" data-mode="snowman">
+            <span class="minigame-icon">⛄</span>
+            <div class="minigame-info"><div class="minigame-title">Последний снеговик</div></div>
+            <span class="minigame-check">✓</span>
+          </button>
 
           <div class="top-mode-divider"></div>
           <button id="top-mode-toggle" class="top-mode-btn">
@@ -702,6 +707,26 @@
                 <path d="M52 142 V160 M138 142 V160 M18 154 Q22 166 44 164 H158 Q192 162 190 138 Q188 126 176 134" stroke="url(#slGold)" stroke-width="7" fill="none" stroke-linecap="round"/>
               </g>
             </svg>
+          </div>
+        </div>
+
+        <div class="spin-view" id="spin-snow" hidden>
+          <div class="santa-header" id="snow-header">⛄ Последний снеговик</div>
+          <div class="santa-stage" id="snow-stage">
+            <svg class="santa-bg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+              <defs><linearGradient id="snowSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8fd6"/><stop offset="1" stop-color="#cfe8ff"/></linearGradient></defs>
+              <rect width="1600" height="900" fill="url(#snowSky)"/>
+              <path d="M0 300 Q260 190 560 290 T1100 260 T1600 280 V900 H0Z" fill="#b4cdec"/>
+              <g fill="#2c5a4b"><path d="M40 330l45-130 45 130z"/><path d="M115 335l32-95 32 95z"/><path d="M1450 300l55-150 55 150z"/><path d="M1380 305l32-90 32 90z"/></g>
+              <path d="M0 330 Q400 270 800 320 T1600 315 V900 H0Z" fill="#e4f0fd"/>
+              <path d="M0 620 Q420 560 900 640 T1600 600 V900 H0Z" fill="#f4f9ff"/>
+            </svg>
+            <svg class="snow-beam" viewBox="0 0 1600 900" preserveAspectRatio="none"><polygon id="snow-ray" points="0,0 0,0 0,0"/><ellipse id="snow-spot" rx="75" ry="28" cx="-200" cy="-200"/></svg>
+            <svg class="snow-sun" viewBox="-60 -60 120 120">
+              <g class="snow-sun-rays"><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(0)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(30)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(60)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(90)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(120)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(150)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(180)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(210)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(240)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(270)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(300)"/><path d="M-5 -36L0 -56L5 -36Z" transform="rotate(330)"/></g>
+              <circle r="30" fill="#ffd43b"/><circle cx="-10" cy="-6" r="3.5" fill="#7a4b00"/><circle cx="10" cy="-6" r="3.5" fill="#7a4b00"/><path d="M-12 8Q0 20 12 8" stroke="#7a4b00" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            </svg>
+            <div class="snow-men" id="snow-men"></div>
           </div>
         </div>
 

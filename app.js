@@ -644,7 +644,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -1720,7 +1720,8 @@ async function pickWinner() {
   const isDark = state.miniGame === 'darkshot';   // стример сам выбирает выстрелом, как в картах
   const isCatch = state.miniGame === 'catchlight';   // стример сам ловит момент, как в картах
   const isSanta = state.miniGame === 'santa';   // стример сам выбирает подарок
-  let riggedLogin = (isCards || isClock || isDark || isCatch || isSanta) ? null : state.rigTarget;
+  const isSnowman = state.miniGame === 'snowman';
+  let riggedLogin = (isCards || isClock || isDark || isCatch || isSanta || isSnowman) ? null : state.rigTarget;
 
   if (riggedLogin) {
     state.rigTarget = null;
@@ -1751,6 +1752,7 @@ async function pickWinner() {
   if (isDark) { await showDarkShot(pool); return; }
   if (isCatch) { await showCatchLight(pool); return; }
   if (isSanta) { await showSanta(pool); return; }
+  if (isSnowman) { await showSnowman(pool); return; }
   await showWinnerWithSpin(winnerLogin);
 }
 
@@ -2543,6 +2545,113 @@ async function showSanta(pool) {
   fillWinnerInfo(login);
 }
 
+/* === ПОСЛЕДНИЙ СНЕГОВИК: луч солнца растапливает снеговиков по одному, выживший побеждает === */
+let snowRunId = 0;
+const SNOW_MAX = 24;
+function snowmanSvg(i) {
+  const colors = ['#d62828', '#2563eb', '#2a9d4a', '#8b3fd1', '#f08c00', '#e0488b', '#0b8f8f', '#495057'];
+  const hat = colors[i % 8], scarf = colors[(i + 3) % 8];
+  const hats = [
+    `<rect x="33" y="4" width="34" height="24" rx="3" fill="${hat}"/><rect x="24" y="25" width="52" height="7" rx="3" fill="${hat}"/><rect x="33" y="18" width="34" height="6" fill="#ffd43b"/>`,   // цилиндр
+    `<path d="M29 31Q34 2 62 6L80 24Q66 18 70 31Z" fill="${hat}"/><rect x="27" y="26" width="46" height="8" rx="4" fill="#fff" stroke="#c5d4e8"/><circle cx="80" cy="25" r="6" fill="#fff" stroke="#c5d4e8"/>`,   // колпак
+    `<path d="M29 31Q30 8 50 8T71 31Z" fill="${hat}"/><rect x="27" y="26" width="46" height="8" rx="4" fill="${scarf}"/><circle cx="50" cy="7" r="7" fill="#fff" stroke="#c5d4e8"/>`,   // шапка с помпоном
+    `<path d="M33 30L36 8H64L67 30Z" fill="#9aa5b1"/><ellipse cx="50" cy="8" rx="14" ry="4" fill="#c3ccd6"/><path d="M31 29h38" stroke="#6b7682" stroke-width="4"/>`   // ведро
+  ];
+  const snow = 'fill="#fff" stroke="#a9c0de" stroke-width="2"';
+  return `<svg viewBox="0 0 100 140"><ellipse class="snow-puddle" cx="50" cy="132" rx="46" ry="8" fill="#7fbdf0"/>`
+    + `<g class="snow-body"><path d="M26 82L6 66M13 72L8 78M74 82L94 66M87 72L92 78" stroke="#6b4423" stroke-width="4" stroke-linecap="round" fill="none"/>`
+    + `<circle cx="50" cy="108" r="27" ${snow}/><circle cx="50" cy="75" r="21" ${snow}/><circle cx="50" cy="46" r="18" ${snow}/>`
+    + `<circle cx="43" cy="42" r="2.8" fill="#222"/><circle cx="57" cy="42" r="2.8" fill="#222"/><path d="M50 47L69 51L50 54Z" fill="#ff8c1a"/><path d="M41 55Q50 61 59 55" stroke="#222" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    + `<path d="M33 60Q50 70 67 60L68 68Q50 79 32 68Z" fill="${scarf}"/><path d="M59 70l8 20-10 3-6-20z" fill="${scarf}"/>`
+    + `<g fill="#333"><circle cx="45" cy="80" r="3"/><circle cx="45" cy="92" r="3"/><circle cx="46" cy="108" r="3"/></g></g>`
+    + `<g class="snow-hat">${hats[Math.floor(i / 2) % 4]}</g></svg>`;
+}
+async function playSnowman(pool, runId) {
+  const alive = () => runId === snowRunId && !spinCancel;
+  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
+  const view = document.getElementById('spin-snow'), stage = document.getElementById('snow-stage');
+  const layer = document.getElementById('snow-men'), header = document.getElementById('snow-header');
+  const ray = document.getElementById('snow-ray'), spot = document.getElementById('snow-spot');
+  const beamOff = () => { ray.setAttribute('points', '0,0 0,0 0,0'); spot.setAttribute('cx', '-200'); spot.setAttribute('cy', '-200'); };
+  layer.innerHTML = ''; beamOff(); view.hidden = false;
+
+  const all = santaShuffle([...new Set(pool)]);
+  const logins = all.slice(0, SNOW_MAX), n = logins.length;
+  if (!n) return null;
+  const rows = n <= 7 ? 1 : n <= 16 ? 2 : 3, cols = Math.ceil(n / rows);
+  const cell = Math.min(16, 88 / cols), size = rows === 1 ? Math.min(12, cell) : rows === 2 ? 9 : 7.6;
+  const looks = santaShuffle([...Array(SNOW_MAX).keys()]);
+  const men = logins.map((login, i) => {
+    const col = Math.floor(i / rows), row = i % rows;
+    const x = 50 + (col - (cols - 1) / 2) * cell + (rows > 1 ? (row - (rows - 1) / 2) * 1.6 : 0);
+    const y = rows === 1 ? 88 : rows === 2 ? 68 + row * 29 : 53 + row * 23;   // нижний край (под табличкой)
+    const el = document.createElement('div'); el.className = 'snow-man';
+    el.style.left = x + '%'; el.style.top = y + '%'; el.style.width = (cell - 0.4) + '%'; el.style.zIndex = String(row + 1);
+    el.innerHTML = snowmanSvg(looks[i]);
+    el.firstChild.style.width = Math.min(100, size / (cell - 0.4) * 100) + '%';
+    const tag = document.createElement('span'); tag.className = 'snow-name'; tag.textContent = state.users.get(login) || login; tag.title = tag.textContent;
+    el.appendChild(tag); layer.appendChild(el);
+    return { login, el, x, y };
+  });
+
+  const aim = (m) => {
+    const x = m.x * 16, y = (m.y - 7) * 9;
+    ray.setAttribute('points', `1490,100 ${x - 75},${y} ${x + 75},${y}`);
+    spot.setAttribute('cx', x); spot.setAttribute('cy', y);
+    men.forEach((o) => o.el.classList.toggle('aimed', o === m));
+  };
+  let left = [...men];
+  const random = () => left[secureRandomInt(left.length)];
+  header.textContent = all.length > n ? `⛄ Играют случайные ${n} из ${all.length}` : '⛄ Выглянуло солнце…';
+  await sleep(1800); if (!alive()) return null;
+
+  while (left.length > 1) {
+    const final = left.length === 2;
+    header.textContent = final ? '🔥 Финал! Кто растает?' : `☀️ Осталось снеговиков: ${left.length}`;
+    // луч мечется по поляне и замедляется перед выбором; чем меньше осталось, тем дольше
+    const hops = final ? 14 : left.length > 14 ? 2 : left.length > 7 ? 4 : 6;
+    let last = null;
+    for (let h = 0; h < hops; h++) {
+      let m = random(); if (left.length > 1) while (m === last) m = random();
+      last = m; aim(m);
+      await sleep(final ? 120 + h * h * 2.5 : 110 + h * 25); if (!alive()) return null;
+    }
+    const victim = random();   // кто растает, решается равновероятно в последний момент
+    aim(victim);
+    await sleep(final ? 900 : 200); if (!alive()) return null;
+    victim.el.classList.add('melted'); victim.el.classList.remove('aimed');
+    left = left.filter((m) => m !== victim);
+    await sleep(left.length > 14 ? 150 : left.length > 7 ? 350 : 800); if (!alive()) return null;
+  }
+
+  const winner = left[0], name = state.users.get(winner.login) || winner.login;
+  beamOff(); winner.el.classList.remove('aimed'); winner.el.classList.add('winner');
+  winner.el.style.left = '50%'; winner.el.style.top = '88%';
+  header.textContent = '🏆 Последний снеговик: ' + name;
+  for (let k = 0; k < 4; k++) {
+    try { burstConfetti(stage, stage.clientWidth * (0.2 + 0.2 * k), stage.clientHeight * (k % 2 ? 0.3 : 0.45), 40); } catch (e) {}
+    await sleep(750); if (!alive()) return null;
+  }
+  return winner.login;
+}
+async function showSnowman(pool) {
+  const runId = ++snowRunId;
+  clearWinnerTimer(); state.winnerHasResponded = false; state.isSpinning = true; spinCancel = false; state.currentWinner = null;
+  els.modal.classList.add('active'); els.modalContent.classList.add('spinning');
+  els.winnerMessages.innerHTML = ''; els.winnerTimer.textContent = '0:00'; els.winnerTimer.classList.remove('timer-done');
+  els.modalPayoutInput.value = ''; els.modalSpin.hidden = false;
+  if (els.modalDepInput) els.modalDepInput.value = '';
+  updateCommitButton();
+  const login = await playSnowman(pool, runId);
+  if (runId !== snowRunId) return;   // уже запущена новая игра
+  const view = document.getElementById('spin-snow');
+  if (spinCancel || !login) { els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true; view.hidden = true; state.isSpinning = false; return; }
+  state.currentWinner = login; state.winnerSelectedAt = Date.now();
+  els.winnerName.textContent = state.users.get(login) || login;
+  els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true; view.hidden = true; state.isSpinning = false;
+  fillWinnerInfo(login);
+}
+
 /* === ПОЙМАЙ ОГОНЁК: огонёк бежит по кругу из ников, стример жмёт «СТОП», огонёк по инерции проезжает ещё немного === */
 let catchRunId = 0;   // номер запуска: закрыли игру и запустили заново — старый запуск сам останавливается
 async function playCatchLight(pool) {
@@ -2792,6 +2901,7 @@ function closeWinnerModal() {
   els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true;
   els.spinRoulette.hidden = true; els.spinDrum.hidden = true; els.spinCase.hidden = true; els.spinCards.hidden = true; els.spinWheel.hidden = true; els.spinBingo.hidden = true; els.spinHotPotato.hidden = true; els.spinLaser.hidden = true; els.spinZeus.hidden = true; els.spinElevator.hidden = true; els.spinSpotlight.hidden = true; els.spinClock.hidden = true; els.spinBomb.hidden = true;
   document.getElementById('spin-santa').hidden = true;
+  document.getElementById('spin-snow').hidden = true;
   [els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch].forEach((el) => { if (el) el.hidden = true; });
   els.modalPayoutInput.value = ''; clearWinnerTimer(); state.currentWinner = null;
   if (els.modalDepInput) els.modalDepInput.value = '';
