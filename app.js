@@ -645,7 +645,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -1782,6 +1782,7 @@ async function showWinnerWithSpin(login) {
   else if (state.miniGame === 'zeus') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playZeusLightning([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'elevator') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playElevator([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'claw') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playClaw([...new Set([...bp, login])], login, displayName); }
+  else if (state.miniGame === 'sledrace') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSledRace([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'pubg') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPubg([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'spotlight') {
     const bp = getActiveWinnerPool().filter((l) => l !== login);
@@ -2665,6 +2666,129 @@ async function showSnowman(pool) {
   fillWinnerInfo(login);
 }
 
+/* === ГОНКА НА САНКАХ: отсчёт, участники съезжают с горы, обгоняют друг друга, первый на финише — победитель === */
+let sledRunId = 0;
+const SLED_MAX = 8;
+function sledSvg(color) {
+  return `<svg viewBox="0 0 120 46"><path d="M14 12 H92 Q100 12 100 20 V24 H14 Z" fill="${color}" stroke="rgba(0,0,0,0.35)" stroke-width="2"/>`
+    + `<path d="M14 18 H100" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>`
+    + `<path d="M28 24 V37 M86 24 V37" stroke="#c9d3df" stroke-width="5" stroke-linecap="round"/>`
+    + `<path d="M6 38 H102 Q118 38 116 22 Q114 14 108 18" stroke="#c9d3df" stroke-width="5" fill="none" stroke-linecap="round"/>`
+    + `<path d="M100 20 Q112 6 118 12" stroke="#8a5a2b" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
+}
+async function playSledRace(pool, winnerLogin, winnerName) {
+  const runId = ++sledRunId;
+  const alive = () => runId === sledRunId && !spinCancel;
+  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
+  const view = document.getElementById('spin-sled'), stage = document.getElementById('sled-stage');
+  const lanesEl = document.getElementById('sled-lanes'), header = document.getElementById('sled-header');
+  const countEl = document.getElementById('sled-count'), banner = document.getElementById('sled-banner');
+  lanesEl.innerHTML = ''; banner.classList.remove('show'); banner.textContent = ''; countEl.className = 'sled-count';
+  view.hidden = false; await sleep(50);
+  if (!alive()) return;
+
+  // До 8 саней, победитель обязательно среди них, дорожки — в случайном порядке
+  let logins = [...new Set(pool)].filter((l) => l !== winnerLogin);
+  for (let i = logins.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [logins[i], logins[j]] = [logins[j], logins[i]]; }
+  logins = [winnerLogin, ...logins.slice(0, SLED_MAX - 1)];
+  for (let i = logins.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [logins[i], logins[j]] = [logins[j], logins[i]]; }
+  const n = logins.length;
+  header.textContent = '🛷 Гонка на санках · участников: ' + n;
+
+  const START = 8, FINISH = 88.2;          // % ширины: линия старта и финиша
+  const TOP = 33, BOTTOM = 96;             // % высоты: где лежат дорожки
+  const laneH = Math.min(16, (BOTTOM - TOP) / n);
+  const top0 = TOP + ((BOTTOM - TOP) - laneH * n) / 2;
+  const lanePx = stage.clientHeight * laneH / 100;
+  const colors = ['#e63946', '#2563eb', '#2a9d4a', '#f59e0b', '#8b3fd1', '#e0488b', '#0fa3a3', '#d9541e'];
+
+  // Время до финиша: победитель быстрее всех, второй — совсем чуть-чуть позади
+  const D = 7200;
+  const racers = logins.map((login, i) => {
+    const name = state.users.get(login) || login;
+    const isW = login === winnerLogin;
+    const lane = document.createElement('div'); lane.className = 'sled-lane'; lane.style.top = (top0 + laneH * i) + '%'; lanesEl.appendChild(lane);
+    const el = document.createElement('div'); el.className = 'sled-racer';
+    el.style.top = (top0 + laneH * (i + 0.55)) + '%'; el.style.left = START + '%'; el.style.zIndex = String(3 + i);
+    const nm = document.createElement('div'); nm.className = 'sled-name'; nm.textContent = name; nm.title = name;
+    nm.style.fontSize = Math.max(10, Math.min(16, lanePx * 0.2)) + 'px';
+    const rideW = Math.min(150, lanePx * 1.35);
+    const ride = document.createElement('div'); ride.className = 'sled-ride'; ride.style.width = rideW + 'px'; ride.style.marginTop = (rideW * 0.17) + 'px';
+    ride.innerHTML = sledSvg(colors[i % colors.length]);
+    const av = document.createElement('div'); av.className = 'sled-av'; av.style.background = avatarGradient(login);
+    av.style.width = (rideW * 0.3) + 'px'; av.style.fontSize = Math.max(10, lanePx * 0.18) + 'px';
+    av.textContent = (name || '?').charAt(0).toUpperCase(); ride.appendChild(av);
+    const place = document.createElement('div'); place.className = 'sled-place'; place.style.fontSize = Math.max(10, lanePx * 0.16) + 'px'; ride.appendChild(place);
+    el.append(nm, ride); lanesEl.appendChild(el);
+    return { login, name, el, place, isW, T: 0, cps: [] };
+  });
+  const others = racers.filter((r) => !r.isW);
+  others.forEach((r, k) => { r.T = D + (k === 0 ? 220 + Math.random() * 280 : 600 + Math.random() * 2200); });
+  racers.find((r) => r.isW).T = D;
+
+  // Каждый заезд делим на 6 отрезков с разной скоростью — так получаются обгоны.
+  // Победитель чаще всего стартует медленно и разгоняется к финишу.
+  const K = 6;
+  racers.forEach((r) => {
+    let w = Array.from({ length: K }, () => 0.65 + Math.random() * 0.7);
+    if (r.isW && Math.random() < 0.7) w.sort((a, b) => b - a);
+    else if (!r.isW && Math.random() < 0.5) w.sort((a, b) => a - b);   // кто-то вырывается вперёд и выдыхается
+    const sum = w.reduce((s, x) => s + x, 0); let acc = 0;
+    r.cps = w.map((x) => (acc += x / sum * r.T));
+  });
+  const progress = (r, t) => {
+    if (t >= r.T) return 1;
+    let prev = 0;
+    for (let k = 0; k < K; k++) { if (t < r.cps[k]) return (k + (t - prev) / (r.cps[k] - prev)) / K; prev = r.cps[k]; }
+    return 1;
+  };
+
+  // Отсчёт 3-2-1
+  for (const txt of ['3', '2', '1', 'СТАРТ!']) {
+    countEl.textContent = txt; countEl.classList.remove('pop'); void countEl.offsetWidth; countEl.classList.add('pop');
+    await sleep(txt === 'СТАРТ!' ? 250 : 520); if (!alive()) return;
+  }
+  racers.forEach((r) => r.el.classList.add('moving'));
+
+  // Заезд
+  let finishedCount = 0;
+  await new Promise((resolve) => {
+    const t0 = performance.now(); let lastHeader = 0; let doneAt = 0;
+    const frame = (now) => {
+      if (!alive()) { resolve(); return; }
+      const t = now - t0;
+      let leader = null, best = -1;
+      racers.forEach((r) => {
+        const p = progress(r, t);
+        // после финиша сани по инерции проезжают ещё чуть-чуть
+        const x = p < 1 ? START + (FINISH - START) * p : FINISH + 4 * (1 - Math.exp(-(t - r.T) / 500));
+        r.el.style.left = x + '%';
+        if (p >= 1 && !r.done) {
+          r.done = true; finishedCount++; r.place.textContent = String(finishedCount);
+          r.el.classList.add('finished'); r.el.classList.remove('moving', 'lead');
+          if (r.isW) {
+            r.el.classList.add('winner'); doneAt = t;
+            header.textContent = '🏁 Финиш! Первым пришёл: ' + r.name;
+            banner.textContent = '🏆 ' + (winnerName || r.name); void banner.offsetWidth; banner.classList.add('show');
+            try { burstConfetti(stage, stage.clientWidth * FINISH / 100, r.el.offsetTop, 44); } catch (e) {}
+          }
+        }
+        if (!r.done && p > best) { best = p; leader = r; }
+      });
+      if (!doneAt && now - lastHeader > 150 && leader) {
+        lastHeader = now; racers.forEach((r) => r.el.classList.toggle('lead', r === leader));
+        header.textContent = '🛷 Лидирует: ' + leader.name;
+      }
+      if (doneAt && t - doneAt > 1400) { racers.forEach((r) => { if (!r.isW) r.el.classList.add('loser'); r.el.classList.remove('moving'); }); resolve(); return; }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  if (!alive()) return;
+  await sleep(1600); if (!alive()) return;
+  view.hidden = true;
+}
+
 /* === ПОЙМАЙ ОГОНЁК: огонёк бежит по кругу из ников, стример жмёт «СТОП», огонёк по инерции проезжает ещё немного === */
 let catchRunId = 0;   // номер запуска: закрыли игру и запустили заново — старый запуск сам останавливается
 async function playCatchLight(pool) {
@@ -2915,6 +3039,7 @@ function closeWinnerModal() {
   els.spinRoulette.hidden = true; els.spinDrum.hidden = true; els.spinCase.hidden = true; els.spinCards.hidden = true; els.spinWheel.hidden = true; els.spinBingo.hidden = true; els.spinHotPotato.hidden = true; els.spinLaser.hidden = true; els.spinZeus.hidden = true; els.spinElevator.hidden = true; els.spinSpotlight.hidden = true; els.spinClock.hidden = true; els.spinBomb.hidden = true;
   document.getElementById('spin-santa').hidden = true;
   document.getElementById('spin-snow').hidden = true;
+  { const sv = document.getElementById('spin-sled'); if (sv) sv.hidden = true; }
   [els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch].forEach((el) => { if (el) el.hidden = true; });
   els.modalPayoutInput.value = ''; clearWinnerTimer(); state.currentWinner = null;
   if (window.WinnerInfo) WinnerInfo.reset();

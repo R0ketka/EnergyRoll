@@ -169,6 +169,11 @@
             <div class="minigame-info"><div class="minigame-title">Последний снеговик</div></div>
             <span class="minigame-check">✓</span>
           </button>
+          <button class="minigame-item" data-mode="sledrace">
+            <span class="minigame-icon">🛷</span>
+            <div class="minigame-info"><div class="minigame-title">Гонка на санках</div></div>
+            <span class="minigame-check">✓</span>
+          </button>
 
           <div class="top-mode-divider"></div>
           <button id="top-mode-toggle" class="top-mode-btn">
@@ -707,6 +712,32 @@
                 <path d="M52 142 V160 M138 142 V160 M18 154 Q22 166 44 164 H158 Q192 162 190 138 Q188 126 176 134" stroke="url(#slGold)" stroke-width="7" fill="none" stroke-linecap="round"/>
               </g>
             </svg>
+          </div>
+        </div>
+
+        <div class="spin-view" id="spin-sled" hidden>
+          <div class="santa-header" id="sled-header">🛷 Гонка на санках</div>
+          <div class="santa-stage sled-stage" id="sled-stage">
+            <svg class="santa-bg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="sledSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3b6e"/><stop offset="1" stop-color="#7fa8dc"/></linearGradient>
+                <pattern id="sledChecker" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#fff"/><rect width="20" height="20" fill="#1b1b1b"/><rect x="20" y="20" width="20" height="20" fill="#1b1b1b"/></pattern>
+              </defs>
+              <rect width="1600" height="900" fill="url(#sledSky)"/>
+              <g fill="#fff" opacity="0.8"><circle cx="210" cy="60" r="3"/><circle cx="520" cy="110" r="2"/><circle cx="860" cy="50" r="2.5"/><circle cx="1180" cy="95" r="2"/><circle cx="1420" cy="40" r="3"/></g>
+              <circle cx="1460" cy="95" r="38" fill="#fff6d6" opacity="0.9"/>
+              <path d="M0 230 L180 120 L330 200 L520 90 L720 210 L900 110 L1120 220 L1320 100 L1600 210 V900 H0Z" fill="#a9c3e4"/>
+              <path d="M520 90 L470 120 L505 128 L540 112Z M1320 100 L1270 132 L1305 138 L1345 118Z" fill="#fff"/>
+              <g fill="#24543f"><path d="M60 250l40-110 40 110z"/><path d="M150 255l28-80 28 80z"/><path d="M1460 250l45-125 45 125z"/><path d="M1400 255l28-80 28 80z"/><path d="M760 240l26-75 26 75z"/></g>
+              <path d="M0 240 Q400 205 800 235 T1600 228 V900 H0Z" fill="#eef5ff"/>
+              <rect x="1392" y="250" width="34" height="650" fill="url(#sledChecker)" opacity="0.9"/>
+              <rect x="120" y="250" width="8" height="650" fill="#e63946" opacity="0.8"/>
+              <g transform="translate(1409 250)"><rect x="-3" y="-60" width="6" height="60" fill="#5b4636"/><path d="M3 -60 h58 v34 h-58z" fill="url(#sledChecker)" stroke="#333" stroke-width="2"/></g>
+            </svg>
+            <div class="sled-lanes" id="sled-lanes"></div>
+            <div class="santa-snow"></div>
+            <div class="sled-count" id="sled-count"></div>
+            <div class="sled-banner" id="sled-banner"></div>
           </div>
         </div>
 
