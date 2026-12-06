@@ -2576,10 +2576,10 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; border-radius: 6px; 
   background: #14233f; color: #fff; font-size: 12px; font-weight: 800; line-height: 1.4; 
 }
-.snow-body, .snow-hat { transition: transform 0.9s ease-in, opacity 0.9s ease-in; }
+.snow-body, .snow-hat { transition: transform var(--melt, 0.9s) ease-in, opacity var(--melt, 0.9s) ease-in; }
 .snow-body { transform-origin: 50px 135px; }
 .snow-hat { transform-origin: 50px 20px; }
-.snow-puddle { opacity: 0; transform-origin: 50px 132px; transform: scale(0.2); transition: transform 0.9s, opacity 0.9s; }
+.snow-puddle { opacity: 0; transform-origin: 50px 132px; transform: scale(0.2); transition: transform var(--melt, 0.9s), opacity var(--melt, 0.9s); }
 .snow-man.melted .snow-body { transform: scale(1.25, 0.12); opacity: 0.6; }
 .snow-man.melted .snow-hat { transform: translate(14px, 100px) rotate(35deg); }
 .snow-man.melted .snow-puddle { opacity: 0.85; transform: scale(1); }

@@ -2595,43 +2595,55 @@ async function playSnowman(pool, runId) {
     return { login, el, x, y };
   });
 
-  const aim = (m) => {
-    const x = m.x * 16, y = (m.y - 7) * 9;
-    ray.setAttribute('points', `1490,100 ${x - 75},${y} ${x + 75},${y}`);
-    spot.setAttribute('cx', x); spot.setAttribute('cy', y);
-    men.forEach((o) => o.el.classList.toggle('aimed', o === m));
+  // Луч: плавно переезжает от одного снеговика к другому (без метаний)
+  const SUN_X = 1490, SUN_Y = 100;
+  let beam = null;   // текущая точка луча на поляне
+  const drawBeam = (x, y) => {
+    ray.setAttribute('points', `${SUN_X},${SUN_Y} ${x - 75},${y} ${x + 75},${y}`);
+    spot.setAttribute('cx', x); spot.setAttribute('cy', y); beam = { x, y };
   };
-  let left = [...men];
-  const random = () => left[secureRandomInt(left.length)];
-  header.textContent = all.length > n ? `⛄ Играют случайные ${n} из ${all.length}` : '⛄ Выглянуло солнце…';
-  await sleep(1800); if (!alive()) return null;
+  const target = (m) => ({ x: m.x * 16, y: (m.y - 7) * 9 });
+  const glideTo = (m, ms) => new Promise((resolve) => {
+    const to = target(m);
+    if (!beam) { drawBeam(to.x, to.y); resolve(); return; }
+    const from = { ...beam }, t0 = performance.now();
+    const step = (now) => {
+      if (!alive()) { resolve(); return; }
+      const t = Math.min((now - t0) / ms, 1), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      drawBeam(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e);
+      if (t < 1) requestAnimationFrame(step); else resolve();
+    };
+    requestAnimationFrame(step);
+  });
 
+  let left = [...men];
+  header.textContent = all.length > n ? `⛄ Играют случайные ${n} из ${all.length}` : '⛄ Выглянуло солнце…';
+  await sleep(1200); if (!alive()) return null;
+
+  // Вся игра ~15 с при любом количестве: время одного таяния делится на число снеговиков
+  const per = Math.max(700, Math.min(2200, 15000 / Math.max(1, n - 1)));
   while (left.length > 1) {
     const final = left.length === 2;
     header.textContent = final ? '🔥 Финал! Кто растает?' : `☀️ Осталось снеговиков: ${left.length}`;
-    // луч мечется по поляне и замедляется перед выбором; чем меньше осталось, тем дольше
-    const hops = final ? 14 : left.length > 14 ? 2 : left.length > 7 ? 4 : 6;
-    let last = null;
-    for (let h = 0; h < hops; h++) {
-      let m = random(); if (left.length > 1) while (m === last) m = random();
-      last = m; aim(m);
-      await sleep(final ? 120 + h * h * 2.5 : 110 + h * 25); if (!alive()) return null;
-    }
-    const victim = random();   // кто растает, решается равновероятно в последний момент
-    aim(victim);
-    await sleep(final ? 900 : 200); if (!alive()) return null;
+    const victim = left[secureRandomInt(left.length)];   // кто растает — равновероятно
+    const t = final ? Math.max(per, 1800) : per;
+    // 1) луч переезжает к снеговику, 2) греет его (дрожит), 3) снеговик тает
+    await glideTo(victim, t * 0.35); if (!alive()) return null;
+    victim.el.classList.add('aimed');
+    await sleep(t * (final ? 0.45 : 0.3)); if (!alive()) return null;
+    victim.el.style.setProperty('--melt', Math.round(Math.min(900, t * 0.45)) + 'ms');
     victim.el.classList.add('melted'); victim.el.classList.remove('aimed');
     left = left.filter((m) => m !== victim);
-    await sleep(left.length > 14 ? 150 : left.length > 7 ? 350 : 800); if (!alive()) return null;
+    await sleep(t * (final ? 0.35 : 0.35)); if (!alive()) return null;
   }
 
   const winner = left[0], name = state.users.get(winner.login) || winner.login;
   beamOff(); winner.el.classList.remove('aimed'); winner.el.classList.add('winner');
   winner.el.style.left = '50%'; winner.el.style.top = '88%';
   header.textContent = '🏆 Последний снеговик: ' + name;
-  for (let k = 0; k < 4; k++) {
-    try { burstConfetti(stage, stage.clientWidth * (0.2 + 0.2 * k), stage.clientHeight * (k % 2 ? 0.3 : 0.45), 40); } catch (e) {}
-    await sleep(750); if (!alive()) return null;
+  for (let k = 0; k < 3; k++) {
+    try { burstConfetti(stage, stage.clientWidth * (0.25 + 0.25 * k), stage.clientHeight * (k % 2 ? 0.3 : 0.45), 40); } catch (e) {}
+    await sleep(700); if (!alive()) return null;
   }
   return winner.login;
 }
