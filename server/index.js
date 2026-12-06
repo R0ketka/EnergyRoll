@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import Winner from './models/Winner.js';
 import State from './models/State.js';
 import Rig from './models/Rig.js';
+import Reroll, { REROLL_REASONS } from './models/Reroll.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -47,6 +48,38 @@ app.put('/api/winners/:id', async (req, res) => {
 app.delete('/api/winners/:id', async (req, res) => {
   await Winner.findByIdAndDelete(req.params.id);
   res.status(204).end();
+});
+
+// ---------- История человека (кнопка «Информация» в окне победителя) ----------
+// Ищем без учёта регистра сразу по нескольким вариантам ника (логин и отображаемое имя)
+const CI = { locale: 'ru', strength: 2 };
+const parseNames = (raw) => [...new Set(String(raw || '').split(',').map((s) => s.trim().replace(/^@/, '')).filter(Boolean))].slice(0, 5);
+
+app.get('/api/history', async (req, res) => {
+  try {
+    const streamer = String(req.query.streamer || '').toLowerCase();
+    const names = parseNames(req.query.names);
+    if (!streamer || !names.length) return res.status(400).json({ error: 'streamer and names required' });
+    const [wins, rerolls] = await Promise.all([
+      Winner.find({ streamer, name: { $in: names } }).collation(CI).sort({ createdAt: -1 }).limit(50).lean(),
+      Reroll.find({ streamer, $or: [{ name: { $in: names } }, { login: { $in: names } }] }).collation(CI).sort({ createdAt: -1 }).limit(50).lean()
+    ]);
+    res.json({
+      wins: wins.map((w) => ({ id: w._id, name: w.name, payout: w.payout, dep: w.dep, site: w.site, createdAt: w.createdAt })),
+      rerolls: rerolls.map((r) => ({ id: r._id, name: r.name, reason: r.reason, createdAt: r.createdAt }))
+    });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/rerolls', async (req, res) => {
+  try {
+    const { streamer, name, login, reason, createdAt } = req.body || {};
+    if (!streamer || !name) return res.status(400).json({ error: 'streamer and name required' });
+    if (!REROLL_REASONS.includes(reason)) return res.status(400).json({ error: 'bad reason' });
+    const when = createdAt && !isNaN(new Date(createdAt)) ? new Date(createdAt) : new Date();
+    const doc = await Reroll.create({ streamer, name: String(name).slice(0, 60), login: String(login || '').slice(0, 60), reason, createdAt: when });
+    res.status(201).json({ id: doc._id });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // ---------- ПОДКРУТКА ----------

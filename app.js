@@ -638,6 +638,7 @@ function fillWinnerInfo(login) {
   else for (const msg of recent) appendWinnerMessage(msg, false);
   els.winnerMessages.scrollTop = 0;
   startWinnerTimer();
+  if (window.WinnerInfo) WinnerInfo.load([login, state.users.get(login)]);
 }
 
 /* =========================================================
@@ -2904,6 +2905,7 @@ function closeWinnerModal() {
   document.getElementById('spin-snow').hidden = true;
   [els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch].forEach((el) => { if (el) el.hidden = true; });
   els.modalPayoutInput.value = ''; clearWinnerTimer(); state.currentWinner = null;
+  if (window.WinnerInfo) WinnerInfo.reset();
   if (els.modalDepInput) els.modalDepInput.value = '';
   if (els.copyWinnerBtn) { els.copyWinnerBtn.classList.remove('copied'); els.copyWinnerBtn.textContent = '📋'; }
 }
@@ -3097,7 +3099,22 @@ els.clearCollect.addEventListener('click', () => {
 });
 els.topModeToggle.addEventListener('click', () => { state.topModeEnabled = !state.topModeEnabled; updateTopModeButton(); addSystemMessage(state.topModeEnabled ? '🔥 Режим Топ-11 ВКЛЮЧЁН.' : '🎲 Выбор среди участников.'); });
 els.pickWinner.addEventListener('click', pickWinner);
-els.rerollBtn.addEventListener('click', pickWinner);
+// Рерол: сначала стример выбирает причину, она сохраняется в истории человека
+let rerollAsking = false;
+async function rerollWithReason() {
+  if (state.isSpinning || rerollAsking) return;
+  const login = state.currentWinner;
+  if (!login || !window.WinnerInfo) { pickWinner(); return; }
+  const displayName = state.users.get(login) || login;
+  rerollAsking = true;
+  let reason = null;
+  try { reason = await WinnerInfo.askReason(displayName); } finally { rerollAsking = false; }
+  if (!reason || state.currentWinner !== login || !els.modal.classList.contains('active')) return;
+  WinnerInfo.recordReroll({ name: displayName, login, reason });
+  addSystemMessage('🔄 Рерол: ' + displayName + ' — ' + WinnerInfo.reasonLabel(reason));
+  pickWinner();
+}
+els.rerollBtn.addEventListener('click', rerollWithReason);
 els.modalPayoutBtn.addEventListener('click', commitCurrentWinner);
 els.modalPayoutInput.addEventListener('input', updateCommitButton);
 if (els.modalDepInput) els.modalDepInput.addEventListener('input', updateCommitButton);
@@ -3120,6 +3137,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (els.modal.classList.contains('active')) closeWinnerModal(); if (els.settingsModal.classList.contains('active')) closeSettings(); if (els.rigPanel.classList.contains('active')) els.rigPanel.classList.remove('active'); if (els.bombRulesModal && els.bombRulesModal.classList.contains('active')) closeBombRules(); } });
 
 function init() {
+  if (window.WinnerInfo) WinnerInfo.init({ getChannel: getWinnerStreamer, getLocalWinners: () => [...state.currentStreamWinners, ...state.winnersHistory] });
   initTheme(); initMinigames(); initRipple();
   initPanelLayout();
   updateCommitButton(); updateTopModeButton(); updateSortWinnersButton();

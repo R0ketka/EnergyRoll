@@ -2590,3 +2590,56 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
 .snow-man.winner svg { width: 28% !important; animation: snowJump 0.7s ease-in-out infinite; }
 .snow-man.winner .snow-name { background: #1b0d0d; color: #ffe9a8; border: 3px solid #ffcc33; font-size: 26px; padding: 4px 18px; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 @keyframes snowJump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8%); } }
+/* =========================================================
+   ИНФОРМАЦИЯ О ПОБЕДИТЕЛЕ + ПРИЧИНА РЕРОЛА
+   ========================================================= */
+.winner-info-row { display: flex; justify-content: center; margin-top: 10px; }
+.winner-info-btn {
+  display: inline-flex; align-items: center; gap: 8px; font-family: inherit; font-size: 12px; font-weight: 800;
+  padding: 6px 14px; border-radius: 999px; cursor: pointer; transition: 0.2s;
+  background: rgba(0,0,0,0.35); border: 1px solid var(--border-light); color: var(--text-muted);
+}
+.winner-info-btn:hover, .winner-info-btn.active { border-color: var(--accent); color: var(--text); background: var(--bg-glow-1); }
+.winner-info-badge { font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: var(--bg-tertiary); color: var(--text-muted); }
+.winner-info-badge.warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.winner-info-badge.ok { background: rgba(58, 158, 58, 0.2); color: var(--success-hover); }
+
+.winner-info-panel {
+  margin: 10px auto 0; max-width: 560px; max-height: 230px; overflow-y: auto; text-align: left;
+  display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: var(--r-md);
+  background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+}
+.winner-info-head { font-size: 12px; font-weight: 900; padding: 4px 2px; }
+.winner-info-head:not(:first-child) { margin-top: 4px; }
+.winner-info-head.warn { color: #fbbf24; }
+.winner-info-head.ok { color: var(--success-hover); }
+.winner-info-note { font-size: 11px; color: var(--text-dim); font-weight: 700; }
+.winner-info-item { padding: 7px 10px; border-radius: var(--r-sm); background: var(--bg-tertiary); border-left: 3px solid #f59e0b; display: flex; flex-direction: column; gap: 4px; }
+.winner-info-item.reroll { border-left-color: var(--accent); }
+.winner-info-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+.winner-info-date { color: var(--text-muted); font-weight: 700; }
+.winner-info-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--bg-elevated); color: var(--text-dim); }
+.winner-info-site { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.winner-info-site .site-icon { width: 18px; height: 18px; }
+.winner-info-payout { font-weight: 900; color: var(--accent-hover); }
+.winner-info-dep { font-weight: 800; color: #34d399; }
+.winner-info-reason { font-weight: 800; }
+.winner-info-reason.reason-no_answer { color: #93c5fd; }
+.winner-info-reason.reason-rules { color: #fbbf24; }
+.winner-info-reason.reason-suspicious { color: #f87171; }
+
+.reroll-reason-modal { z-index: 1100; }
+.reroll-reason-content { max-width: 380px; min-height: 0; padding: 22px; text-align: center; gap: 10px; }
+.reroll-reason-icon { font-size: 34px; line-height: 1; }
+.reroll-reason-title { font-size: 14px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+.reroll-reason-who { font-size: 20px; font-weight: 900; color: var(--accent); word-break: break-word; }
+.reroll-reason-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
+.reroll-reason-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; cursor: pointer; text-align: left;
+  font-family: inherit; font-size: 14px; font-weight: 800; color: var(--text);
+  background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--r-md); transition: 0.15s;
+}
+.reroll-reason-btn:hover { border-color: var(--accent); background: var(--bg-elevated); }
+.reroll-reason-key { width: 22px; height: 22px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px; background: rgba(0,0,0,0.35); color: var(--text-dim); }
+.reroll-reason-emoji { font-size: 18px; }
+.reroll-reason-cancel { padding: 10px; }

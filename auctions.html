@@ -102,6 +102,10 @@
           <div id="winner-name" class="winner-name">—</div>
           <button id="copy-winner-btn" class="winner-copy-btn" type="button" title="Скопировать ник">📋</button>
         </div>
+        <div class="winner-info-row">
+          <button id="winner-info-btn" class="winner-info-btn" type="button" title="Выпадал ли раньше и рероллы">ℹ️ Информация <span id="winner-info-badge" class="winner-info-badge" hidden></span></button>
+        </div>
+        <div id="winner-info-panel" class="winner-info-panel" hidden></div>
       </div>
       <div class="modal-body">
         <h3>Сообщения кандидата</h3>
@@ -142,6 +146,7 @@
   <div id="tab-lock" class="au-lock" hidden>Розыгрыши уже открыты в другой вкладке.<br>Закройте её, и эта заработает сама.</div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.3.0/socket.io.js"></script>
+  <script src="winner-info.js"></script>
   <script src="auctions.js"></script>
 </body>
 </html>

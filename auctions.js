@@ -319,10 +319,22 @@ function openWinner(p) {
   $('winner-timer').textContent = '0:00'; $('winner-timer').classList.remove('timer-done');
   winnerTimer = setInterval(() => { $('winner-timer').textContent = duration(Date.now() - winnerAt); }, 250);
   $('winner-modal').classList.add('active');
+  if (window.WinnerInfo) WinnerInfo.load([p.key, p.name]);
 }
-function closeWinner() { clearInterval(winnerTimer); winnerTimer = null; currentWinner = null; $('winner-modal').classList.remove('active'); }
-function reroll() {
-  const a = current(); if (!a || !currentWinner) return;
+function closeWinner() { clearInterval(winnerTimer); winnerTimer = null; currentWinner = null; $('winner-modal').classList.remove('active'); if (window.WinnerInfo) WinnerInfo.reset(); }
+let rerollAsking = false;
+async function reroll() {
+  const a = current(); if (!a || !currentWinner || rerollAsking) return;
+  // Сначала причина рерола — она попадёт в «Информацию» об этом человеке
+  if (window.WinnerInfo) {
+    const who = currentWinner;
+    rerollAsking = true;
+    let reason = null;
+    try { reason = await WinnerInfo.askReason(who.name); } finally { rerollAsking = false; }
+    if (!reason || currentWinner !== who) return;
+    WinnerInfo.recordReroll({ name: who.name, login: who.key, reason });
+    log('🔄 Рерол: ' + who.name + ' — ' + WinnerInfo.reasonLabel(reason));
+  }
   const p = a.people.find((x) => x.key === currentWinner.key);
   if (data.mode === 'elimination') a.people.forEach((x) => { x.out = false; });   // игра на выбывание начинается заново
   if (p) p.skip = true;
@@ -427,6 +439,7 @@ function applyTheme() { document.documentElement.setAttribute('data-theme', loca
 function start() {
   data = Object.assign(data, read(STORE_KEY, {}));
   $('duration').value = data.duration;
+  if (window.WinnerInfo) WinnerInfo.init({ getChannel: () => channel, getLocalWinners: () => (read('energyroll_chat_state_' + (channel || 'offline'), {}).currentStreamWinners || []) });
   bind(); render(); loadChatHistory(); connectChat();
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) { $('da-token').value = token; connectDonations(); }
