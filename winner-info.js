@@ -39,10 +39,23 @@ function when(iso) {
 }
 function plural(n, one, few, many) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }
 
-async function fetchJson(url, opts, ms = 8000) {
+// Бесплатный Render «засыпает» и первый запрос может идти до минуты, поэтому ждём долго
+async function fetchJson(url, opts, ms = 60000) {
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
-  try { const r = await fetch(url, { ...opts, signal: ctrl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.status === 204 ? null : await r.json(); }
-  finally { clearTimeout(t); }
+  try {
+    let r;
+    try { r = await fetch(url, { ...opts, signal: ctrl.signal }); }
+    catch (e) { const err = new Error(e.name === 'AbortError' ? 'timeout' : 'network'); err.kind = err.message; throw err; }
+    if (!r.ok) { const err = new Error('HTTP ' + r.status); err.kind = 'http'; err.status = r.status; throw err; }
+    return r.status === 204 ? null : await r.json();
+  } finally { clearTimeout(t); }
+}
+function offlineText(e) {
+  if (!e || e.kind === 'nochannel') return '⚠ Канал не подключён на главной странице — показаны только данные этого браузера';
+  if (e.kind === 'http' && e.status === 404) return '⚠ На сервере нет новой версии (index.js и models/Reroll.js не залиты на Render) — показаны только данные этого браузера';
+  if (e.kind === 'http') return '⚠ Сервер ответил ошибкой ' + e.status + ' — показаны только данные этого браузера';
+  if (e.kind === 'timeout') return '⚠ Сервер не ответил за минуту — показаны только данные этого браузера';
+  return '⚠ Нет связи с сервером — показаны только данные этого браузера';
 }
 
 /* ---------- Рероллы: сохранить и отправить на сервер ---------- */
@@ -123,7 +136,7 @@ function setPanelOpen(open) {
 function renderInfo({ wins, rerolls, offline }) {
   const p = $('winner-info-panel'); if (!p) return;
   p.innerHTML = '';
-  if (offline) p.appendChild(el('div', 'winner-info-note', '⚠ Нет связи с сервером — показаны только данные этого браузера'));
+  if (offline) p.appendChild(el('div', 'winner-info-note', offlineText(offline)));
 
   // Победы
   const winHead = el('div', 'winner-info-head ' + (wins.length ? 'warn' : 'ok'));
@@ -175,6 +188,7 @@ async function load(names) {
   setPanelOpen(false);
   const p = $('winner-info-panel'); if (p) { p.innerHTML = ''; p.appendChild(el('div', 'winner-info-note', 'Загрузка…')); }
   setBadge('…', '');
+  const slow = setTimeout(() => { if (token === loadToken && p && p.textContent === 'Загрузка…') p.firstChild.textContent = 'Сервер просыпается, это может занять до минуты…'; }, 4000);
   if (!lastNames.length) { renderInfo({ wins: [], rerolls: [] }); return; }
   const match = (s) => lastNames.includes(norm(s));
 
@@ -186,16 +200,17 @@ async function load(names) {
   let wins, rerolls, offline = false;
   const streamer = cfg.getChannel();
   try {
-    if (!streamer) throw new Error('no channel');
+    if (!streamer) { const err = new Error('no channel'); err.kind = 'nochannel'; throw err; }
     const res = await fetchJson(`${API}/history?streamer=${encodeURIComponent(streamer)}&names=${encodeURIComponent(lastNames.join(','))}`);
     const serverIds = new Set(res.wins.map((w) => String(w.id)));
     wins = [...res.wins, ...localWins.filter((w) => String(w.id).startsWith('temp_') && !serverIds.has(String(w.id))).map((w) => ({ ...w, _local: true }))];
     rerolls = [...res.rerolls, ...localRerolls.filter((r) => !r.synced)];
   } catch (e) {
-    offline = true;
+    offline = e;
     wins = localWins.map((w) => ({ ...w, _local: String(w.id).startsWith('temp_') }));
     rerolls = localRerolls;
   }
+  clearTimeout(slow);
   if (token !== loadToken) return;   // уже открыт другой победитель
   const byDate = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
   renderInfo({ wins: wins.sort(byDate), rerolls: rerolls.sort(byDate), offline });
