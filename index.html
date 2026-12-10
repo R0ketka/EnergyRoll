@@ -896,10 +896,13 @@
             <span class="theme-name">Синий</span>
           </button>
         </div>
-        <label class="settings-toggle" style="display:flex;align-items:center;gap:8px;margin:10px 0; cursor:pointer;">
-          <input type="checkbox" id="cooldown-toggle">
-          <span>Кулдаун: не добавлять победителей за вчера</span>
-        </label>
+        <div class="settings-row" style="display: flex; align-items: center; justify-content: space-between; margin: 15px 0; padding: 0 10px;">
+          <span class="settings-label" style="font-weight: 500; font-size: 14px;">Кулдаун (не добавлять победителей за вчера)</span>
+          <label class="custom-toggle">
+            <input type="checkbox" id="cooldown-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
       </div>
       <div class="modal-actions">
         <button id="close-settings" class="btn btn-secondary">Закрыть</button>
