@@ -15,12 +15,12 @@ const state = {
 
 const SITES = [
   { id: 'magicdrop', name: 'Magic Drop' }, { id: 'ninjacase', name: 'Ninja Case' },
-  { id: 'zavod', name: 'Zavod Drop' }, { id: 'downgrader', name: 'Downgrader' }, { id: 'cshappy', name: 'CS Happy' }
+  { id: 'zavod', name: 'Zavod Drop' }, { id: 'downgrader', name: 'Downgrader' }, { id: 'cshappy', name: 'CS Happy' }, { id: 'onecase', name: 'OneCase' }
 ];
 
 const SITE_ICONS = {
   magicdrop: 'magic.jpg', ninjacase: 'ninja.jpg', zavod: 'zavod.jpg',
-  downgrader: 'downgrader.jpg', cshappy: 'cshappy.jpg'
+  downgrader: 'downgrader.jpg', cshappy: 'cshappy.jpg', onecase: 'onecase.jpg'
 };
 
 let spinCancel = false, cardsCancelFn = null, bombCancelFn = null, spotlightCancelFn = null, clockCancelFn = null, topChattersScheduled = false;
