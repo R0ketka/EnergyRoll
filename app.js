@@ -6,7 +6,9 @@ const state = {
   users: new Map(), messages: new Map(), 
   currentWinner: null, 
   winnersHistory: [], currentStreamWinners: [], winnersTab: 'stream',      
-  miniGame: 'instant', topModeEnabled: false, theme: 'red-light',
+  miniGame: 'instant', cooldownEnabled: false,
+  cooldownLogins: new Set(),
+  cooldownNotified: new Set(), topModeEnabled: false, theme: 'red-light',
   winnerSelectedAt: null, winnerHasResponded: false, timerInterval: null, isSpinning: false,
   selectedSite: null, editWinnersMode: false, sortMode: 'time',
   rigTarget: null,
@@ -15,7 +17,7 @@ const state = {
 
 const SITES = [
   { id: 'magicdrop', name: 'Magic Drop' }, { id: 'ninjacase', name: 'Ninja Case' },
-  { id: 'zavod', name: 'Zavod Drop' }, { id: 'downgrader', name: 'Downgrader' }, { id: 'cshappy', name: 'CS Happy' }, { id: 'onecase', name: 'OneCase' }
+  { id: 'zavod', name: 'Zavod Drop' }, { id: 'downgrader', name: 'Downgrader' }, { id: 'cshappy', name: 'CS Happy' }, { id: 'onecase', name: 'One Case' }
 ];
 
 const SITE_ICONS = {
@@ -44,7 +46,7 @@ const els = {
   tabAll: document.getElementById('tab-all'), clearStreamWinnersBtn: document.getElementById('clear-stream-winners-btn'),
   editWinnersBtn: document.getElementById('edit-winners-btn'), sortWinnersBtn: document.getElementById('sort-winners-btn'),
   topChattersList: document.getElementById('top-chatters-list'), clearTopBtn: document.getElementById('clear-top-btn'),
-  topModeToggle: document.getElementById('top-mode-toggle'), topModeState: document.getElementById('top-mode-state'),
+  topModeToggle: document.getElementById('top-mode-toggle'), cooldownToggle: document.getElementById('cooldown-toggle'), topModeState: document.getElementById('top-mode-state'),
   modal: document.getElementById('winner-modal'), modalContent: document.getElementById('modal-content'),
   modalSpin: document.getElementById('modal-spin'), spinRoulette: document.getElementById('spin-roulette'),
   spinRouletteName: document.getElementById('spin-roulette-name'), spinDrum: document.getElementById('spin-drum'),
@@ -323,6 +325,60 @@ function initTheme() {
   let saved = 'red-light'; try { saved = localStorage.getItem('energyroll_theme') || 'red-light'; } catch (e) {}
   applyTheme(saved);
   if (els.themeList) els.themeList.addEventListener('click', (e) => { const btn = e.target.closest('.theme-option'); if (btn) applyTheme(btn.dataset.themeValue); });
+}
+
+/* =========================================================
+   КУЛДАУН: не добавлять победителей за вчера
+   ========================================================= */
+function initCooldown() {
+  let saved = false;
+  try { saved = localStorage.getItem('energyroll_cooldown') === '1'; } catch (e) {}
+  state.cooldownEnabled = saved;
+  if (!els.cooldownToggle) return;
+  els.cooldownToggle.checked = saved;
+  els.cooldownToggle.addEventListener('change', () => {
+    state.cooldownEnabled = els.cooldownToggle.checked;
+    try { localStorage.setItem('energyroll_cooldown', state.cooldownEnabled ? '1' : '0'); } catch (e) {}
+    if (state.cooldownEnabled) {
+      addSystemMessage('🧊 Кулдаун включён: победители за вчера не будут добавляться.');
+      loadCooldownList();
+    } else {
+      state.cooldownLogins.clear();
+      state.cooldownNotified.clear();
+      addSystemMessage('🔥 Кулдаун выключен.');
+    }
+  });
+}
+
+async function loadCooldownList() {
+  state.cooldownLogins.clear();
+  state.cooldownNotified.clear();
+  if (!state.cooldownEnabled) return;
+  const streamer = state.userLogin
+    || (els.channelInput && els.channelInput.value.trim())
+    || localStorage.getItem('energyroll_channel');
+  if (!streamer) return;
+  try {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000);
+    const url = `${API_BASE}/winners?streamer=${encodeURIComponent(streamer.toLowerCase())}`
+      + `&from=${yesterdayStart.toISOString()}&to=${todayStart.toISOString()}`;
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const list = await res.json();
+    list.forEach((w) => { if (w.name) state.cooldownLogins.add(String(w.name).toLowerCase().trim()); });
+    if (state.cooldownLogins.size) {
+      addSystemMessage(`🧊 Кулдаун: ${state.cooldownLogins.size} победителей за вчера не будут добавлены.`);
+    }
+  } catch (e) {}
+}
+
+function isOnCooldown(login, displayName) {
+  if (!state.cooldownEnabled || state.cooldownLogins.size === 0) return false;
+  const l = String(login || '').toLowerCase().trim();
+  const d = String(displayName || '').toLowerCase().trim();
+  return state.cooldownLogins.has(l) || state.cooldownLogins.has(d);
 }
 function openSettings() { els.settingsModal.classList.add('active'); }
 function closeSettings() { els.settingsModal.classList.remove('active'); }
@@ -655,7 +711,7 @@ function connectChatAnonymously(channelName) {
     state.topModeEnabled = false;
     loadChatState(); renderTopChatters();
     if (carryWinners.length) { state.currentStreamWinners = [...carryWinners, ...state.currentStreamWinners]; state.winnersHistory = [...carryWinners]; saveChatState(); }
-    renderWinnersHistory(); loadWinnersFromApi(); syncRigConfig();
+    renderWinnersHistory(); loadWinnersFromApi(); syncRigConfig(); loadCooldownList();
   }
   localStorage.setItem('energyroll_channel', channel); saveStreamerToList(channel); 
   setStatus('Подключение...', 'wait');
@@ -714,6 +770,12 @@ function addMessage(login, displayName, text) {
   if (isLeave) removeParticipant(login);
   const matchesKeyword = !isLeave && (keyword === '' || text.trim().toLowerCase() === keyword);
   if (matchesKeyword && !state.collectedUsers.has(login)) {
+  if (isOnCooldown(login, displayName)) {
+    if (!state.cooldownNotified.has(login)) {
+      state.cooldownNotified.add(login);
+      addSystemMessage(`🧊 ${displayName} — кулдаун (победитель за вчера), не добавлен.`);
+    }
+  } else {
     state.collectedUsers.add(login); state.orderedParticipants.push(login);
     renderParticipant(login, displayName, true); updateParticipantCount(); updatePickWinnerButton();
   }
@@ -3501,5 +3563,5 @@ async function checkAppVersion() {
   } catch (e) {}
 }
 
-setTimeout(checkAppVersion, 5000);          // первая проверка — через 5 сек после старта
-setInterval(checkAppVersion, 60000);        // далее раз в минуту
+setTimeout(checkAppVersion, 5000);
+setInterval(checkAppVersion, 60000);
