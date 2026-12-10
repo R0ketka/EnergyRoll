@@ -779,6 +779,7 @@ function addMessage(login, displayName, text) {
     state.collectedUsers.add(login); state.orderedParticipants.push(login);
     renderParticipant(login, displayName, true); updateParticipantCount(); updatePickWinnerButton();
   }
+}
 
   if (state.currentWinner === login && els.modal.classList.contains('active') && !state.isSpinning) {
     appendWinnerMessage({ text, time }, true);
