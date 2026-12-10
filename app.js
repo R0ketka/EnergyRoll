@@ -57,7 +57,7 @@ const els = {
   spinZeus: document.getElementById('spin-zeus'),
   winnerTimer: document.getElementById('winner-timer'), winnerName: document.getElementById('winner-name'),
   winnerMessages: document.getElementById('winner-messages'), copyWinnerBtn: document.getElementById('copy-winner-btn'),
-  halfWindowBtn: document.getElementById('half-window-btn'), siteButtons: document.getElementById('site-buttons'),
+  halfWindowBtn: document.getElementById('half-window-btn'), siteButtons: document.getElementById('site-buttons'),reorderSitesBtn: document.getElementById('reorder-sites-btn'),
   modalPayoutInput: document.getElementById('modal-payout-input'), modalDepInput: document.getElementById('modal-dep-input'),
   modalPayoutBtn: document.getElementById('modal-payout-btn'), rerollBtn: document.getElementById('reroll-btn'),
   closeModal: document.getElementById('close-modal'), settingsModal: document.getElementById('settings-modal'),
@@ -425,6 +425,83 @@ function initPanelDrag() {
     });
   });
 }
+/* =========================================================
+   ПЕРЕСТАНОВКА КНОПОК САЙТОВ
+   ========================================================= */
+let sitesEditMode = false;
+
+function getSavedSiteOrder() {
+  try { return JSON.parse(localStorage.getItem('energyroll_site_order')) || []; }
+  catch (e) { return []; }
+}
+function saveSiteOrder() {
+  const order = [...document.querySelectorAll('#site-buttons [data-site]')].map(b => b.dataset.site);
+  try { localStorage.setItem('energyroll_site_order', JSON.stringify(order)); } catch (e) {}
+}
+function applySiteOrder() {
+  const order = getSavedSiteOrder();
+  if (!order.length) return;
+  const container = document.getElementById('site-buttons');
+  if (!container) return;
+  const btns = [...container.querySelectorAll('[data-site]')];
+  if (!btns.length) return;
+  const map = Object.fromEntries(btns.map(b => [b.dataset.site, b]));
+  order.forEach(id => { if (map[id]) container.appendChild(map[id]); });
+}
+function initSiteReorder() {
+  const btn = els.reorderSitesBtn;
+  const container = document.getElementById('site-buttons');
+  if (!btn || !container) return;
+
+  btn.addEventListener('click', () => {
+    sitesEditMode = !sitesEditMode;
+    btn.classList.toggle('active', sitesEditMode);
+    container.querySelectorAll('[data-site]').forEach(el => {
+      el.draggable = sitesEditMode;
+      el.classList.toggle('reorder-mode', sitesEditMode);
+    });
+    if (!sitesEditMode) saveSiteOrder();
+  });
+
+  let dragSrc = null;
+  container.addEventListener('dragstart', (e) => {
+    if (!sitesEditMode) { e.preventDefault(); return; }
+    const t = e.target.closest('[data-site]');
+    if (!t) return;
+    dragSrc = t;
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', t.dataset.site); } catch (err) {}
+    t.classList.add('dragging');
+  });
+  container.addEventListener('dragover', (e) => {
+    if (!sitesEditMode || !dragSrc) return;
+    const t = e.target.closest('[data-site]');
+    if (!t || t === dragSrc) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    t.classList.add('drag-over');
+  });
+  container.addEventListener('dragleave', (e) => {
+    const t = e.target.closest('[data-site]');
+    if (t) t.classList.remove('drag-over');
+  });
+  container.addEventListener('drop', (e) => {
+    if (!sitesEditMode || !dragSrc) return;
+    const t = e.target.closest('[data-site]');
+    if (!t || t === dragSrc) return;
+    e.preventDefault();
+    t.classList.remove('drag-over');
+    const children = [...container.children];
+    if (children.indexOf(dragSrc) < children.indexOf(t)) container.insertBefore(dragSrc, t.nextSibling);
+    else container.insertBefore(dragSrc, t);
+    saveSiteOrder();
+  });
+  container.addEventListener('dragend', () => {
+    if (dragSrc) dragSrc.classList.remove('dragging');
+    dragSrc = null;
+    container.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  });
+}
 function applyParticipantFilter() {
   if (!els.participantsSearch) return;
   const q = els.participantsSearch.value.trim().toLowerCase();
@@ -442,6 +519,8 @@ function initPanelLayout() {
   initPanelResize();
   initPanelDrag();
 }
+
+initSiteReorder();
 
 /* =========================================================
    ТОП ПО СООБЩЕНИЯМ
@@ -3296,3 +3375,4 @@ function init() {
   else setStatus('Введите имя канала', 'off');
 }
 init();
+applySiteOrder();
