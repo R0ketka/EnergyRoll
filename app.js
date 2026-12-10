@@ -3564,5 +3564,5 @@ async function checkAppVersion() {
   } catch (e) {}
 }
 
-setTimeout(checkAppVersion, 5000);
-setInterval(checkAppVersion, 60000);
+setTimeout(checkAppVersion, 5000);          // первая проверка — через 5 сек после старта
+setInterval(checkAppVersion, 60000);        // далее раз в минуту
