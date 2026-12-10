@@ -128,8 +128,16 @@ function saveChatState() {
       msgsArr.push([login, msgs.slice(-100).map(m => ({ text: m.text, time: m.time.getTime() }))]);
     }
     localStorage.setItem(getChatStateKey(), JSON.stringify({
-      users: usersArr, messages: msgsArr, currentStreamWinners: state.currentStreamWinners,
-      excludedUsers: Array.from(state.excludedUsers)
+      users: usersArr, messages: msgsArr,
+      currentStreamWinners: state.currentStreamWinners,
+      excludedUsers: Array.from(state.excludedUsers),
+      collectedUsers: Array.from(state.collectedUsers),
+      orderedParticipants: state.orderedParticipants,
+      settings: {
+        keyword: state.keyword,
+        leaveWord: state.leaveWord,
+        topModeEnabled: state.topModeEnabled
+      }
     }));
   } catch (e) {}
 }
@@ -140,9 +148,57 @@ function loadChatState() {
     const data = JSON.parse(raw);
     if (data.users) for (const [login, name] of data.users) state.users.set(login, name);
     if (data.messages) for (const [login, msgs] of data.messages) state.messages.set(login, msgs.map(m => ({ text: m.text, time: new Date(m.time) })));
-    if (data.currentStreamWinners) { state.currentStreamWinners = data.currentStreamWinners; state.currentStreamWinners.forEach((w) => { delete w._syncing; w._pending = false; }); }
+    if (data.currentStreamWinners) {
+      state.currentStreamWinners = data.currentStreamWinners;
+      state.currentStreamWinners.forEach((w) => { delete w._syncing; w._pending = false; });
+    }
     if (data.excludedUsers) state.excludedUsers = new Set(data.excludedUsers);
+    if (Array.isArray(data.collectedUsers)) state.collectedUsers = new Set(data.collectedUsers);
+    if (Array.isArray(data.orderedParticipants)) {
+      state.orderedParticipants = data.orderedParticipants.filter(l => state.collectedUsers.has(l));
+    }
+    if (data.settings) {
+      if (typeof data.settings.keyword === 'string') state.keyword = data.settings.keyword;
+      if (typeof data.settings.leaveWord === 'string') state.leaveWord = data.settings.leaveWord;
+      if (typeof data.settings.topModeEnabled === 'boolean') state.topModeEnabled = data.settings.topModeEnabled;
+    }
   } catch (e) {}
+}
+
+function restoreUIFromState() {
+  // поля настроек
+  if (els.keywordInput) els.keywordInput.value = state.keyword || '';
+  if (els.leaveInput) els.leaveInput.value = state.leaveWord || '';
+  if (els.topModeToggle && els.topModeState) updateTopModeButton();
+
+  // активная мини-игра (кнопка в списке)
+  document.querySelectorAll('.minigame-item').forEach((b) =>
+    b.classList.toggle('active', b.dataset.mode === state.miniGame));
+
+  // участники
+  if (els.participantsList) {
+    if (state.collectedUsers.size === 0) {
+      els.participantsList.innerHTML = '<div class="empty">Напишите ключевое слово в чат, чтобы участвовать</div>';
+    } else {
+      // идём вперёд и prepend — самый новый участник окажется сверху (как при живом добавлении)
+      state.orderedParticipants.forEach((login) => {
+        if (state.collectedUsers.has(login)) {
+          renderParticipant(login, state.users.get(login) || login, false);
+        }
+      });
+    }
+  }
+  updateParticipantCount();
+  updatePickWinnerButton();
+  renderTopChatters();
+}
+
+function autoReconnectIfNeeded() {
+  if (state.ws) return;
+  const saved = localStorage.getItem('energyroll_channel');
+  if (!saved) return;
+  if (els.channelInput) els.channelInput.value = saved;
+  connectChatAnonymously(saved);
 }
 
 /* =========================================================
@@ -589,9 +645,14 @@ function connectChatAnonymously(channelName) {
   if (!channel) { addSystemMessage('⚠ Введите корректное имя канала.'); setStatus('Введите имя канала', 'off'); return; }
   if (state.userLogin !== channel) {
     state.users.clear(); state.messages.clear(); topElements.clear();
-    const carryWinners = state.userLogin ? [] : state.currentStreamWinners.filter((w) => isTempId(w.id));   // добавлены до подключения к каналу — не теряем
+    const carryWinners = state.userLogin ? [] : state.currentStreamWinners.filter((w) => isTempId(w.id));
     state.currentStreamWinners = []; state.winnersHistory = []; state.userLogin = channel;
     state.excludedUsers.clear();
+    state.collectedUsers = new Set();
+    state.orderedParticipants = [];
+    state.keyword = '';
+    state.leaveWord = '-';
+    state.topModeEnabled = false;
     loadChatState(); renderTopChatters();
     if (carryWinners.length) { state.currentStreamWinners = [...carryWinners, ...state.currentStreamWinners]; state.winnersHistory = [...carryWinners]; saveChatState(); }
     renderWinnersHistory(); loadWinnersFromApi(); syncRigConfig();
@@ -3374,5 +3435,71 @@ function init() {
   if (savedChannel) { els.channelInput.value = savedChannel; connectChatAnonymously(savedChannel); }
   else setStatus('Введите имя канала', 'off');
 }
+
 init();
 applySiteOrder();
+
+initCooldown();
+initSiteReorder();
+restoreUIFromState();
+
+/* =========================================================
+   ПРОВЕРКА ОБНОВЛЕНИЙ: баннер «доступно обновление»
+   ========================================================= */
+const APP_JS_PATH = 'app.js';   // если app.js лежит в подпапке (например /js/app.js) — поправь
+let _appVersion = null;
+let _dismissedVersion = null;
+
+async function sha1Short(text) {
+  try {
+    const buf = new TextEncoder().encode(text);
+    const hash = await crypto.subtle.digest('SHA-1', buf);
+    return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+  } catch (e) {
+    // fallback для не-secure-context
+    let h = 0; for (let i = 0; i < text.length; i++) { h = ((h << 5) - h + text.charCodeAt(i)) | 0; }
+    return String(h);
+  }
+}
+
+function showUpdateBanner(version) {
+  if (document.getElementById('update-banner')) return;
+  const b = document.createElement('div');
+  b.id = 'update-banner';
+  b.innerHTML =
+    '<span>🔄 Доступно обновление</span>' +
+    '<button id="upd-now" type="button">Обновить</button>' +
+    '<button id="upd-later" type="button">Позже</button>';
+  b.style.cssText =
+    'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;' +
+    'background:#e63858;color:#fff;padding:10px 14px;border-radius:10px;' +
+    'display:flex;gap:10px;align-items:center;font-weight:700;' +
+    'box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:14px;font-family:inherit;';
+  document.body.appendChild(b);
+  document.getElementById('upd-now').onclick = () => {
+    saveChatState();                                    // фиксируем актуальное состояние
+    const url = new URL(location.href);                 // cache-bust на случай агрессивного кэша
+    url.searchParams.set('_v', Date.now().toString());
+    location.href = url.toString();
+  };
+  document.getElementById('upd-later').onclick = () => {
+    _dismissedVersion = version;                        // до конца сессии больше не показываем
+    b.remove();
+  };
+}
+
+async function checkAppVersion() {
+  try {
+    const res = await fetch(`${APP_JS_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const text = await res.text();
+    const version = await sha1Short(text);
+    if (_appVersion === null) { _appVersion = version; return; }
+    if (version !== _appVersion && version !== _dismissedVersion) {
+      showUpdateBanner(version);
+    }
+  } catch (e) {}
+}
+
+setTimeout(checkAppVersion, 5000);          // первая проверка — через 5 сек после старта
+setInterval(checkAppVersion, 60000);        // далее раз в минуту
