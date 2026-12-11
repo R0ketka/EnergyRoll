@@ -2757,57 +2757,37 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
 .winner-payout-wrap, .winner-dep-wrap {
   display: inline-flex !important;
   align-items: center !important;
-  border-radius: 6px !important;
+  border-radius: 4px !important;
+  padding: 1px 4px !important; /* Минимальный отступ, чтобы текст не прилипал к краям */
   border: none !important;
-  padding: 2px 8px !important;
-  margin-top: 4px !important;
-  width: max-content !important; /* Чтобы плашка не растягивалась на весь экран */
+  width: auto !important; /* Возвращаем авто-ширину */
 }
 
-/* --- ВЫВОД (ЗЕЛЕНАЯ ПЛАШКА) --- */
+/* --- ВЫВОД (ЗЕЛЕНЫЙ) --- */
 .winner-payout-wrap {
-  background: #10b981 !important; /* Принудительный зеленый фон */
-  border-radius: 6px !important;
-  padding: 2px 8px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  border: none !important;
-  margin-top: 4px !important;
-  width: max-content !important;
+  background: #10b981 !important; 
 }
 
-/* Делаем поле ввода и значок рубля прозрачными, чтобы был виден фон обертки */
-.winner-payout-input, .winner-payout-currency {
-  background: transparent !important; 
+/* --- ДЕП (КРАСНЫЙ) --- */
+.winner-dep-wrap {
+  background: #ef4444 !important; 
+}
+
+/* --- ОЧИСТКА ПОЛЕЙ И ТЕКСТА --- */
+.winner-payout-input, .winner-dep-input,
+.winner-payout-currency, .winner-dep-currency {
+  background: transparent !important; /* Убираем белый фон инпута */
   color: #ffffff !important;          /* Белый текст */
   -webkit-text-fill-color: #ffffff !important;
-  border: none !important;            /* Убираем стандартную рамку */
-  box-shadow: none !important;        /* Убираем стандартную тень */
+  border: none !important;            
+  box-shadow: none !important;        
   outline: none !important;
-  font-weight: 700 !important;
-  opacity: 1 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  /* Никаких фиксированных width, чтобы вернуть как было */
 }
 
-/* --- ДЕП (ЗОЛОТАЯ ПЛАШКА) --- */
-.winner-dep-wrap {
-  background: #f59e0b !important; /* Принудительный золотой фон */
-  border-radius: 6px !important;
-  padding: 2px 8px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  border: none !important;
-  margin-top: 4px !important;
-  width: max-content !important;
-}
-
-/* Прозрачные поля для депа */
-.winner-dep-input, .winner-dep-currency {
-  background: transparent !important;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  border: none !important;
-  box-shadow: none !important;
-  outline: none !important;
-  font-weight: 700 !important;
-  opacity: 1 !important;
+/* Выравниваем текст в полях по правому краю для красоты */
+.winner-payout-input, .winner-dep-input {
+  text-align: right !important;
 }
