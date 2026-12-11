@@ -2753,25 +2753,43 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   width: 22px;
 }
 
-/* Дата возле ника */
-.winner-item-date {
-  font-size: 11px;
-  color: #888;
-  margin-left: 8px;
-  font-weight: normal;
+/* --- ВЫВОД (Зеленая плашка) --- */
+.winner-payout-wrap {
+  background-color: #10b981 !important; /* Зеленый фон */
+  border-radius: 6px !important;
+  padding: 2px 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  border: none !important;
 }
 
-/* Принудительное окрашивание текста (даже если поле заблокировано) */
+/* Текст внутри плашки вывода (белый) */
 .winner-payout-input, .winner-payout-currency {
-  color: #10b981 !important; /* Изумрудно-зеленый */
-  -webkit-text-fill-color: #10b981 !important;
-  opacity: 1 !important; /* Перебиваем стандартную прозрачность */
-  font-weight: 700;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: transparent !important; /* Убираем фон инпута */
+  border: none !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
 }
 
+/* --- ДЕП (Золотая плашка) --- */
+.winner-dep-wrap {
+  background-color: #f59e0b !important; /* Золотой фон */
+  border-radius: 6px !important;
+  padding: 2px 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  border: none !important;
+  margin-top: 4px !important;
+}
+
+/* Текст внутри плашки депа (белый) */
 .winner-dep-input, .winner-dep-currency {
-  color: #f59e0b !important; /* Золотой/янтарный */
-  -webkit-text-fill-color: #f59e0b !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: transparent !important;
+  border: none !important;
+  font-weight: 700 !important;
   opacity: 1 !important;
-  font-weight: 700;
 }
