@@ -518,8 +518,8 @@ main {
 .winner-dep-wrap { 
   position: relative; display: flex; align-items: center; justify-content: center; width: 92px; height: 18px; 
   padding: 0 16px 0 8px; border-radius: 9px; 
-  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #047857 100%); 
-  border: 1px solid #22c55e; 
+  background: linear-gradient(135deg, #d33434 0%, #f52a10 55%, #ff0000 100%); 
+  border: 1px solid #da3b1e; 
   box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35), 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3); 
   box-sizing: border-box; transition: background 0.2s, border-color 0.2s; 
 }
@@ -2751,62 +2751,4 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
 /* Легкое увеличение при нажатии */
 .custom-toggle:active .toggle-slider:before {
   width: 22px;
-}
-
-/* --- ОБЩИЕ НАСТРОЙКИ ДЛЯ ПЛАШЕК --- */
-.winner-payout-wrap, .winner-dep-wrap {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 50px !important; /* Овальная форма */
-  padding: 4px 12px !important;   /* Делает плашки шире и чуть выше */
-  min-width: 75px !important;     /* Минимальная ширина, чтобы не сжимались */
-  border: none !important;
-  outline: none !important;
-  margin-top: 4px !important;
-}
-
-/* --- ВЫВОД (ЗЕЛЕНЫЙ) --- */
-.winner-payout-wrap {
-  background: #10b981 !important; 
-}
-
-/* --- ДЕП (КРАСНЫЙ) --- */
-.winner-dep-wrap {
-  background: #ef4444 !important; 
-}
-
-/* --- ПОЛЯ ВВОДА (СБРОС ОБВОДКИ И ЦВЕТА) --- */
-.winner-payout-input, .winner-dep-input {
-  background: transparent !important;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  font-weight: 700 !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  width: 100% !important;        /* Растягивается внутри овала */
-  text-align: center !important; /* Цифры будут по центру (так ровнее) */
-}
-
-/* --- ЗНАЧКИ РУБЛЯ --- */
-.winner-payout-currency, .winner-dep-currency {
-  background: transparent !important;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  border: none !important;
-  outline: none !important;
-  font-weight: 700 !important;
-  padding: 0 0 0 4px !important;
-  margin: 0 !important;
-}
-
-/* --- ДАТА ВОЗЛЕ НИКА (УМЕНЬШЕННАЯ) --- */
-.winner-item-date {
-  font-size: 9px !important;   /* Уменьшили шрифт даты */
-  color: #888 !important;      /* Серый цвет */
-  margin-left: 6px !important;
-  font-weight: normal !important;
 }
