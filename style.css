@@ -2753,43 +2753,57 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   width: 22px;
 }
 
-/* --- ВЫВОД (Зеленая плашка) --- */
-.winner-payout-wrap {
-  background-color: #10b981 !important; /* Зеленый фон */
-  border-radius: 6px !important;
-  padding: 2px 8px !important;
+/* --- ОБЩИЕ НАСТРОЙКИ ДЛЯ ПЛАШЕК --- */
+.winner-payout-wrap, .winner-dep-wrap {
   display: inline-flex !important;
   align-items: center !important;
-  border: none !important;
-}
-
-/* Текст внутри плашки вывода (белый) */
-.winner-payout-input, .winner-payout-currency {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  background: transparent !important; /* Убираем фон инпута */
-  border: none !important;
-  font-weight: 700 !important;
-  opacity: 1 !important;
-}
-
-/* --- ДЕП (Золотая плашка) --- */
-.winner-dep-wrap {
-  background-color: #f59e0b !important; /* Золотой фон */
   border-radius: 6px !important;
-  padding: 2px 8px !important;
-  display: inline-flex !important;
-  align-items: center !important;
   border: none !important;
+  padding: 2px 8px !important;
   margin-top: 4px !important;
+  width: max-content !important; /* Чтобы плашка не растягивалась на весь экран */
 }
 
-/* Текст внутри плашки депа (белый) */
-.winner-dep-input, .winner-dep-currency {
-  color: #ffffff !important;
+/* --- ВЫВОД (ЗЕЛЕНЫЙ) --- */
+.winner-payout-wrap {
+  background-color: #10b981 !important;
+}
+.winner-payout-input, .winner-payout-currency {
+  background: transparent !important; /* Убираем родной фон инпута */
+  color: #ffffff !important;          /* Белый текст */
   -webkit-text-fill-color: #ffffff !important;
-  background: transparent !important;
   border: none !important;
   font-weight: 700 !important;
   opacity: 1 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+}
+.winner-payout-input {
+  width: 60px !important;
+  text-align: right !important;
+}
+.winner-payout-currency {
+  padding-left: 4px !important;
+}
+
+/* --- ДЕП (ЗОЛОТОЙ) --- */
+.winner-dep-wrap {
+  background-color: #f59e0b !important;
+}
+.winner-dep-input, .winner-dep-currency {
+  background: transparent !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: none !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+}
+.winner-dep-input {
+  width: 50px !important;
+  text-align: right !important;
+}
+.winner-dep-currency {
+  padding-left: 4px !important;
 }
