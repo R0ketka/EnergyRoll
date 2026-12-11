@@ -23,7 +23,7 @@ const SITES = [
 
 const SITE_ICONS = {
   magicdrop: 'magic.jpg', ninjacase: 'ninja.jpg', zavod: 'zavod.jpg',
-  downgrader: 'downgrader.jpg', cshappy: 'cshappy.jpg', onecase: 'onecase.jpg'
+  downgrader: 'downgrader.jpg', cshappy: 'cshappy.jpg', onecase: 'onecase.jpg', beecase: 'beecase.jpg'
 };
 
 let spinCancel = false, cardsCancelFn = null, bombCancelFn = null, spotlightCancelFn = null, clockCancelFn = null, topChattersScheduled = false;
