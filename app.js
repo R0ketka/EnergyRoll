@@ -17,7 +17,8 @@ const state = {
 
 const SITES = [
   { id: 'magicdrop', name: 'Magic Drop' }, { id: 'ninjacase', name: 'Ninja Case' },
-  { id: 'zavod', name: 'Zavod Drop' }, { id: 'downgrader', name: 'Downgrader' }, { id: 'cshappy', name: 'CS Happy' }, { id: 'onecase', name: 'One Case' }
+  { id: 'zavod', name: 'Zavod Drop' }, { id: 'downgrader', name: 'Downgrader' }, { id: 'cshappy', name: 'CS Happy' }, { id: 'onecase', name: 'One Case' }, 
+  { id: 'beecase', name: 'Bee Case' }
 ];
 
 const SITE_ICONS = {
