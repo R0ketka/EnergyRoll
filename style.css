@@ -2753,3 +2753,10 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   width: 22px;
 }
 
+/* --- ДАТА ВОЗЛЕ НИКА (УМЕНЬШЕННАЯ) --- */
+.winner-item-date {
+  font-size: 9px !important;   /* Уменьшили шрифт даты */
+  color: #888 !important;      /* Серый цвет */
+  margin-left: 6px !important;
+  font-weight: normal !important;
+}
