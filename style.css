@@ -2753,51 +2753,51 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   width: 22px;
 }
 
-/* --- ОБЕРТКИ (делаем их прозрачными и компактными) --- */
+/* --- ОБЩИЕ НАСТРОЙКИ ДЛЯ ПЛАШЕК --- */
 .winner-payout-wrap, .winner-dep-wrap {
-  background: transparent !important;
-  padding: 0 !important;
-  display: inline-flex !important; /* Чтобы инпут и значок стояли в ряд */
+  display: inline-flex !important;
   align-items: center !important;
-  width: fit-content !important; /* Обертка ровно по размеру текста */
+  border-radius: 50px !important; /* Возвращаем овальную форму */
+  padding: 2px 8px !important; /* Отступы внутри овала */
+  border: none !important; /* Убираем любую обводку у контейнера */
+  outline: none !important;
+  margin-top: 4px !important;
+  width: max-content !important; /* Плашка ровно по размеру текста */
 }
 
 /* --- ВЫВОД (ЗЕЛЕНЫЙ) --- */
-.winner-payout-input {
-  background-color: #10b981 !important; /* Зеленый фон только под цифрами */
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  border-radius: 4px 0 0 4px !important; /* Скругляем левый край */
-}
-
-.winner-payout-currency {
-  background-color: #10b981 !important; /* Зеленый фон под рублем */
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  border-radius: 0 4px 4px 0 !important; /* Скругляем правый край */
-  padding: 0 4px 0 2px !important; /* Небольшой отступ для красоты */
-  font-weight: 700 !important;
+.winner-payout-wrap {
+  background: #10b981 !important; 
 }
 
 /* --- ДЕП (КРАСНЫЙ) --- */
-.winner-dep-input {
-  background-color: #ef4444 !important; /* Красный фон только под цифрами */
+.winner-dep-wrap {
+  background: #ef4444 !important; 
+}
+
+/* --- СБРОС ОБВОДКИ И ЦВЕТОВ У ПОЛЕЙ ВВОДА --- */
+.winner-payout-input, .winner-dep-input {
+  background: transparent !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: none !important; /* Убираем квадратную обводку */
+  outline: none !important; /* Убираем синюю рамку при клике */
+  box-shadow: none !important;
+  font-weight: 700 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 45px !important; /* Делаем ОДИНАКОВУЮ ширину для депа и вывода */
+  text-align: right !important; /* Цифры прижимаются к знаку рубля */
+}
+
+/* --- СБРОС У ЗНАЧКОВ РУБЛЯ --- */
+.winner-payout-currency, .winner-dep-currency {
+  background: transparent !important;
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
   border: none !important;
   outline: none !important;
-  box-shadow: none !important;
-  border-radius: 4px 0 0 4px !important;
-}
-
-.winner-dep-currency {
-  background-color: #ef4444 !important;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  border-radius: 0 4px 4px 0 !important;
-  padding: 0 4px 0 2px !important;
   font-weight: 700 !important;
+  padding: 0 0 0 2px !important;
+  margin: 0 !important;
 }
