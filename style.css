@@ -2753,41 +2753,51 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   width: 22px;
 }
 
-/* --- ОБЩИЕ НАСТРОЙКИ ДЛЯ ПЛАШЕК --- */
+/* --- ОБЕРТКИ (делаем их прозрачными и компактными) --- */
 .winner-payout-wrap, .winner-dep-wrap {
-  display: inline-flex !important;
+  background: transparent !important;
+  padding: 0 !important;
+  display: inline-flex !important; /* Чтобы инпут и значок стояли в ряд */
   align-items: center !important;
-  border-radius: 4px !important;
-  padding: 1px 4px !important; /* Минимальный отступ, чтобы текст не прилипал к краям */
-  border: none !important;
-  width: auto !important; /* Возвращаем авто-ширину */
+  width: fit-content !important; /* Обертка ровно по размеру текста */
 }
 
 /* --- ВЫВОД (ЗЕЛЕНЫЙ) --- */
-.winner-payout-wrap {
-  background: #10b981 !important; 
+.winner-payout-input {
+  background-color: #10b981 !important; /* Зеленый фон только под цифрами */
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 4px 0 0 4px !important; /* Скругляем левый край */
+}
+
+.winner-payout-currency {
+  background-color: #10b981 !important; /* Зеленый фон под рублем */
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-radius: 0 4px 4px 0 !important; /* Скругляем правый край */
+  padding: 0 4px 0 2px !important; /* Небольшой отступ для красоты */
+  font-weight: 700 !important;
 }
 
 /* --- ДЕП (КРАСНЫЙ) --- */
-.winner-dep-wrap {
-  background: #ef4444 !important; 
-}
-
-/* --- ОЧИСТКА ПОЛЕЙ И ТЕКСТА --- */
-.winner-payout-input, .winner-dep-input,
-.winner-payout-currency, .winner-dep-currency {
-  background: transparent !important; /* Убираем белый фон инпута */
-  color: #ffffff !important;          /* Белый текст */
+.winner-dep-input {
+  background-color: #ef4444 !important; /* Красный фон только под цифрами */
+  color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
-  border: none !important;            
-  box-shadow: none !important;        
+  border: none !important;
   outline: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  /* Никаких фиксированных width, чтобы вернуть как было */
+  box-shadow: none !important;
+  border-radius: 4px 0 0 4px !important;
 }
 
-/* Выравниваем текст в полях по правому краю для красоты */
-.winner-payout-input, .winner-dep-input {
-  text-align: right !important;
+.winner-dep-currency {
+  background-color: #ef4444 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-radius: 0 4px 4px 0 !important;
+  padding: 0 4px 0 2px !important;
+  font-weight: 700 !important;
 }
