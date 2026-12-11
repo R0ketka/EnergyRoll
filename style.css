@@ -2764,46 +2764,50 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   width: max-content !important; /* Чтобы плашка не растягивалась на весь экран */
 }
 
-/* --- ВЫВОД (ЗЕЛЕНЫЙ) --- */
+/* --- ВЫВОД (ЗЕЛЕНАЯ ПЛАШКА) --- */
 .winner-payout-wrap {
-  background-color: #10b981 !important;
-}
-.winner-payout-input, .winner-payout-currency {
-  background: transparent !important; /* Убираем родной фон инпута */
-  color: #ffffff !important;          /* Белый текст */
-  -webkit-text-fill-color: #ffffff !important;
+  background: #10b981 !important; /* Принудительный зеленый фон */
+  border-radius: 6px !important;
+  padding: 2px 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
   border: none !important;
-  font-weight: 700 !important;
-  opacity: 1 !important;
-  padding: 0 !important;
-  font-size: 13px !important;
-}
-.winner-payout-input {
-  width: 60px !important;
-  text-align: right !important;
-}
-.winner-payout-currency {
-  padding-left: 4px !important;
+  margin-top: 4px !important;
+  width: max-content !important;
 }
 
-/* --- ДЕП (ЗОЛОТОЙ) --- */
-.winner-dep-wrap {
-  background-color: #f59e0b !important;
+/* Делаем поле ввода и значок рубля прозрачными, чтобы был виден фон обертки */
+.winner-payout-input, .winner-payout-currency {
+  background: transparent !important; 
+  color: #ffffff !important;          /* Белый текст */
+  -webkit-text-fill-color: #ffffff !important;
+  border: none !important;            /* Убираем стандартную рамку */
+  box-shadow: none !important;        /* Убираем стандартную тень */
+  outline: none !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
 }
+
+/* --- ДЕП (ЗОЛОТАЯ ПЛАШКА) --- */
+.winner-dep-wrap {
+  background: #f59e0b !important; /* Принудительный золотой фон */
+  border-radius: 6px !important;
+  padding: 2px 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  border: none !important;
+  margin-top: 4px !important;
+  width: max-content !important;
+}
+
+/* Прозрачные поля для депа */
 .winner-dep-input, .winner-dep-currency {
   background: transparent !important;
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
   border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
   font-weight: 700 !important;
   opacity: 1 !important;
-  padding: 0 !important;
-  font-size: 13px !important;
-}
-.winner-dep-input {
-  width: 50px !important;
-  text-align: right !important;
-}
-.winner-dep-currency {
-  padding-left: 4px !important;
 }
