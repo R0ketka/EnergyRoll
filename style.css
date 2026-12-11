@@ -2757,12 +2757,13 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
 .winner-payout-wrap, .winner-dep-wrap {
   display: inline-flex !important;
   align-items: center !important;
-  border-radius: 50px !important; /* Возвращаем овальную форму */
-  padding: 2px 8px !important; /* Отступы внутри овала */
-  border: none !important; /* Убираем любую обводку у контейнера */
+  justify-content: center !important;
+  border-radius: 50px !important; /* Овальная форма */
+  padding: 4px 12px !important;   /* Делает плашки шире и чуть выше */
+  min-width: 75px !important;     /* Минимальная ширина, чтобы не сжимались */
+  border: none !important;
   outline: none !important;
   margin-top: 4px !important;
-  width: max-content !important; /* Плашка ровно по размеру текста */
 }
 
 /* --- ВЫВОД (ЗЕЛЕНЫЙ) --- */
@@ -2775,22 +2776,22 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   background: #ef4444 !important; 
 }
 
-/* --- СБРОС ОБВОДКИ И ЦВЕТОВ У ПОЛЕЙ ВВОДА --- */
+/* --- ПОЛЯ ВВОДА (СБРОС ОБВОДКИ И ЦВЕТА) --- */
 .winner-payout-input, .winner-dep-input {
   background: transparent !important;
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
-  border: none !important; /* Убираем квадратную обводку */
-  outline: none !important; /* Убираем синюю рамку при клике */
+  border: none !important;
+  outline: none !important;
   box-shadow: none !important;
   font-weight: 700 !important;
   padding: 0 !important;
   margin: 0 !important;
-  width: 45px !important; /* Делаем ОДИНАКОВУЮ ширину для депа и вывода */
-  text-align: right !important; /* Цифры прижимаются к знаку рубля */
+  width: 100% !important;        /* Растягивается внутри овала */
+  text-align: center !important; /* Цифры будут по центру (так ровнее) */
 }
 
-/* --- СБРОС У ЗНАЧКОВ РУБЛЯ --- */
+/* --- ЗНАЧКИ РУБЛЯ --- */
 .winner-payout-currency, .winner-dep-currency {
   background: transparent !important;
   color: #ffffff !important;
@@ -2798,6 +2799,14 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   border: none !important;
   outline: none !important;
   font-weight: 700 !important;
-  padding: 0 0 0 2px !important;
+  padding: 0 0 0 4px !important;
   margin: 0 !important;
+}
+
+/* --- ДАТА ВОЗЛЕ НИКА (УМЕНЬШЕННАЯ) --- */
+.winner-item-date {
+  font-size: 9px !important;   /* Уменьшили шрифт даты */
+  color: #888 !important;      /* Серый цвет */
+  margin-left: 6px !important;
+  font-weight: normal !important;
 }
