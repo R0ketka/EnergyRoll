@@ -2753,29 +2753,25 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   width: 22px;
 }
 
-/* Дата в списке победителей */
+/* Дата возле ника */
 .winner-item-date {
   font-size: 11px;
-  color: #888; /* Серый цвет, чтобы не отвлекать внимание */
+  color: #888;
   margin-left: 8px;
   font-weight: normal;
 }
 
-/* Убедимся, что имя и дата стоят в ряд */
-.winner-item-info {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* Цвет текста Вывода (Payout) - делаем зеленым (как деньги) */
-.winner-payout-input {
+/* Принудительное окрашивание текста (даже если поле заблокировано) */
+.winner-payout-input, .winner-payout-currency {
   color: #10b981 !important; /* Изумрудно-зеленый */
-  font-weight: 600;
+  -webkit-text-fill-color: #10b981 !important;
+  opacity: 1 !important; /* Перебиваем стандартную прозрачность */
+  font-weight: 700;
 }
 
-/* Цвет текста Депа (Dep) - делаем желтым/оранжевым */
-.winner-dep-input {
-  color: #f59e0b !important; /* Янтарный/золотой */
-  font-weight: 600;
+.winner-dep-input, .winner-dep-currency {
+  color: #f59e0b !important; /* Золотой/янтарный */
+  -webkit-text-fill-color: #f59e0b !important;
+  opacity: 1 !important;
+  font-weight: 700;
 }

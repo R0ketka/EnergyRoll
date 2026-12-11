@@ -3310,6 +3310,18 @@ function renderWinnersHistory() {
     const info = document.createElement('div'); info.className = 'winner-item-info';
     const nameEl = document.createElement('span'); nameEl.className = 'winner-item-name'; nameEl.textContent = w.name;
     info.appendChild(nameEl);
+
+    // --- ДОБАВЛЯЕМ ДАТУ ---
+    if (w.createdAt) {
+      const d = new Date(w.createdAt);
+      if (!isNaN(d.getTime())) {
+        const dateEl = document.createElement('span');
+        dateEl.className = 'winner-item-date';
+        dateEl.textContent = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        info.appendChild(dateEl);
+      }
+    }
+
     const siteMeta = w.site ? SITES.find(s => s.id === w.site) : null;
     const siteSpan = document.createElement('span'); siteSpan.className = 'winner-item-site';
     if (siteMeta) siteSpan.innerHTML = `${siteMeta.name} <img src="${SITE_ICONS[siteMeta.id] || ''}" class="site-icon" alt="${siteMeta.name}">`;
