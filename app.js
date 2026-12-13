@@ -335,14 +335,18 @@ function initCooldown() {
   let saved = false;
   try { saved = localStorage.getItem('energyroll_cooldown') === '1'; } catch (e) {}
   state.cooldownEnabled = saved;
+  
   if (!els.cooldownToggle) return;
+  
   els.cooldownToggle.checked = saved;
-  els.cooldownToggle.addEventListener('change', () => {
+  els.cooldownToggle.addEventListener('change', async () => {
     state.cooldownEnabled = els.cooldownToggle.checked;
     try { localStorage.setItem('energyroll_cooldown', state.cooldownEnabled ? '1' : '0'); } catch (e) {}
+    
     if (state.cooldownEnabled) {
       addSystemMessage('🧊 Кулдаун включён: победители за вчера не будут добавляться.');
-      loadCooldownList();
+      await loadCooldownList(); // Ждем, пока сервер отдаст список
+      applyCooldownToParticipants(); // Выкидываем их из участников
     } else {
       state.cooldownLogins.clear();
       state.cooldownNotified.clear();
@@ -355,10 +359,12 @@ async function loadCooldownList() {
   state.cooldownLogins.clear();
   state.cooldownNotified.clear();
   if (!state.cooldownEnabled) return;
+  
   const streamer = state.userLogin
     || (els.channelInput && els.channelInput.value.trim())
     || localStorage.getItem('energyroll_channel');
   if (!streamer) return;
+
   try {
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -368,11 +374,46 @@ async function loadCooldownList() {
     const res = await fetch(url);
     if (!res.ok) return;
     const list = await res.json();
-    list.forEach((w) => { if (w.name) state.cooldownLogins.add(String(w.name).toLowerCase().trim()); });
+    
+    list.forEach((w) => {
+      if (w.name) {
+        // ПРОВЕРКА ВЫВОДА: если вывод 0 или пустой, человек может участвовать
+        const payoutStr = String(w.payout || '0').replace(/\s/g, '').replace(',', '.');
+        const payoutNum = parseFloat(payoutStr.replace(/[^\d.-]/g, '')) || 0;
+        
+        if (payoutNum > 0) {
+          state.cooldownLogins.add(String(w.name).toLowerCase().trim());
+        }
+      }
+    });
+    
     if (state.cooldownLogins.size) {
       addSystemMessage(`🧊 Кулдаун: ${state.cooldownLogins.size} победителей за вчера не будут добавлены.`);
     }
   } catch (e) {}
+}
+
+function applyCooldownToParticipants() {
+  if (!state.cooldownEnabled) return;
+  let removedCount = 0;
+  
+  // Делаем копию массива, так как мы будем удалять элементы из оригинала
+  const currentParticipants = [...state.orderedParticipants];
+  
+  currentParticipants.forEach((login) => {
+    const displayName = state.users.get(login) || login;
+    if (isOnCooldown(login, displayName)) {
+      removeParticipant(login); // Твоя функция удаления из списка
+      removedCount++;
+    }
+  });
+  
+  if (removedCount > 0) {
+    addSystemMessage(`🧊 Из списка удалено ${removedCount} чел., так как у них был вывод вчера.`);
+    updateParticipantCount();
+    updatePickWinnerButton();
+    saveChatState();
+  }
 }
 
 function isOnCooldown(login, displayName) {
@@ -712,7 +753,8 @@ function connectChatAnonymously(channelName) {
     state.topModeEnabled = false;
     loadChatState(); renderTopChatters();
     if (carryWinners.length) { state.currentStreamWinners = [...carryWinners, ...state.currentStreamWinners]; state.winnersHistory = [...carryWinners]; saveChatState(); }
-    renderWinnersHistory(); loadWinnersFromApi(); syncRigConfig(); loadCooldownList();
+    renderWinnersHistory(); loadWinnersFromApi(); syncRigConfig(); 
+    loadCooldownList().then(() => applyCooldownToParticipants());
   }
   localStorage.setItem('energyroll_channel', channel); saveStreamerToList(channel); 
   setStatus('Подключение...', 'wait');
