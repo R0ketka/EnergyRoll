@@ -7,11 +7,13 @@ const state = {
   currentWinner: null, 
   winnersHistory: [], currentStreamWinners: [], winnersTab: 'stream',      
   miniGame: 'instant', cooldownEnabled: false,
+  onlyNewWinnersToggle: document.getElementById('only-new-winners-toggle'),
   cooldownLogins: new Set(),
   cooldownNotified: new Set(), topModeEnabled: false, theme: 'red-light',
   winnerSelectedAt: null, winnerHasResponded: false, timerInterval: null, isSpinning: false,
   selectedSite: null, editWinnersMode: false, sortMode: 'time',
   rigTarget: null,
+  onlyNewWinners: false,
   bombActive: false, bombCode: null, bombRevealed: null, bombParticipants: null, bombResolve: null, bombWinLogin: null
 };
 
@@ -352,6 +354,26 @@ function initCooldown() {
       state.cooldownNotified.clear();
       addSystemMessage('🔥 Кулдаун выключен.');
     }
+  });
+}
+
+/* =========================================================
+   РЕЖИМ «ТОЛЬКО НОВЫЕ»: только те, кто ещё не выигрывал
+   ========================================================= */
+function initOnlyNewWinnersFilter() {
+  let saved = false;
+  try { saved = localStorage.getItem('energyroll_only_new_winners') === '1'; } catch (e) {}
+  state.onlyNewWinners = saved;
+  if (!els.onlyNewWinnersToggle) return;
+  els.onlyNewWinnersToggle.checked = saved;
+
+  els.onlyNewWinnersToggle.addEventListener('change', () => {
+    state.onlyNewWinners = els.onlyNewWinnersToggle.checked;
+    try { localStorage.setItem('energyroll_only_new_winners', state.onlyNewWinners ? '1' : '0'); } catch (e) {}
+    updatePickWinnerButton();
+    addSystemMessage(state.onlyNewWinners
+      ? '🆕 Режим «только новые»: в розыгрыше участвуют только те, кто ещё не выигрывал.'
+      : 'Режим «только новые» выключен.');
   });
 }
 
@@ -704,7 +726,23 @@ function renderTopChatters() {
 function scheduleTopChattersRender() { if (topChattersScheduled) return; topChattersScheduled = true; requestAnimationFrame(() => { topChattersScheduled = false; renderTopChatters(); }); }
 function getActiveWinnerPool() {
   let pool = state.topModeEnabled ? getTopByMessages(11).map((x) => x.login) : state.orderedParticipants;
-  return state.excludedUsers.size === 0 ? pool : pool.filter((login) => !state.excludedUsers.has(login));
+
+  if (state.excludedUsers.size > 0) {
+    pool = pool.filter((login) => !state.excludedUsers.has(login));
+  }
+
+  if (state.onlyNewWinners) {
+    const winnerNames = new Set();
+    const addName = (w) => { if (w && w.name) winnerNames.add(String(w.name).toLowerCase().trim()); };
+    (state.winnersHistory || []).forEach(addName);
+    (state.currentStreamWinners || []).forEach(addName);
+    pool = pool.filter((login) => {
+      const display = String(state.users.get(login) || login).toLowerCase().trim();
+      return !winnerNames.has(login.toLowerCase()) && !winnerNames.has(display);
+    });
+  }
+
+  return pool;
 }
 function updateTopModeButton() { els.topModeToggle.classList.toggle('active', state.topModeEnabled); els.topModeState.textContent = state.topModeEnabled ? 'Вкл' : 'Выкл'; updatePickWinnerButton(); }
 function updatePickWinnerButton() { els.pickWinner.disabled = getActiveWinnerPool().length === 0; }
@@ -3560,6 +3598,7 @@ applySiteOrder();
 initCooldown();
 initSiteReorder();
 restoreUIFromState();
+initOnlyNewWinnersFilter();
 
 /* =========================================================
    ПРОВЕРКА ОБНОВЛЕНИЙ: баннер «доступно обновление»
