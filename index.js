@@ -30,12 +30,24 @@ app.get('/api/winners', async (req, res) => {
   if (streamer) filter.streamer = String(streamer).toLowerCase();
   if (from || to) {
     filter.createdAt = {};
-    if (from) { const d = new Date(String(from)); if (!isNaN(d.getTime())) filter.createdAt.$gte = d; }
-    if (to)   { const d = new Date(String(to));   if (!isNaN(d.getTime())) filter.createdAt.$lte = d; }
+    if (from) {
+      const d = new Date(String(from));
+      if (!isNaN(d.getTime())) filter.createdAt.$gte = d;
+    }
+    if (to) {
+      const d = new Date(String(to));
+      if (!isNaN(d.getTime())) filter.createdAt.$lte = d;
+    }
     if (!Object.keys(filter.createdAt).length) delete filter.createdAt;
   }
-  const limit = (from || to) ? 500 : 100;
-  const list = await Winner.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
+
+  let query = Winner.find(filter).sort({ createdAt: -1 });
+  if (req.query.all === '1') {
+    query = query.limit(5000);            
+  } else {
+    query = query.limit((from || to) ? 500 : 100);
+  }
+  const list = await query.lean();
   res.json(list.map((w) => ({ ...w, id: w._id })));
 });
 

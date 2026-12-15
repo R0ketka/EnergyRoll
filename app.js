@@ -13,7 +13,7 @@ const state = {
   winnerSelectedAt: null, winnerHasResponded: false, timerInterval: null, isSpinning: false,
   selectedSite: null, editWinnersMode: false, sortMode: 'time',
   rigTarget: null,
-  onlyNewWinners: false,
+  onlyNewWinners: false, allWinnersForFilter: [],
   bombActive: false, bombCode: null, bombRevealed: null, bombParticipants: null, bombResolve: null, bombWinLogin: null
 };
 
@@ -219,12 +219,14 @@ function getWinnerStreamer() {
 async function loadWinnersFromApi() {
   if (!state.userLogin) return;
   try {
-    const res = await fetch(`${API_BASE}/winners?streamer=${state.userLogin}`);
+    const res = await fetch(`${API_BASE}/winners?streamer=${state.userLogin}&all=1`);
     if (!res.ok) throw new Error(res.status);
     const list = await res.json();
     const serverList = list.map((w) => ({ id: w.id, name: w.name, payout: w.payout || '', site: w.site || null, dep: w.dep || '', createdAt: w.createdAt }));
+
+    state.allWinnersForFilter = serverList; // полная история для фильтра
+
     const serverIds = new Set(serverList.map((w) => w.id));
-    // Никого не теряем: победители, добавленные в этой сессии (в т.ч. ещё не дошедшие до базы), остаются в «Все время»
     const keep = []; const seen = new Set();
     [...state.winnersHistory, ...state.currentStreamWinners].forEach((w) => {
       if (serverIds.has(w.id) || seen.has(w.id)) return;
@@ -232,6 +234,7 @@ async function loadWinnersFromApi() {
     });
     state.winnersHistory = [...keep, ...serverList].sort((x, y) => new Date(y.createdAt) - new Date(x.createdAt)).slice(0, 100);
     renderWinnersHistory();
+    updatePickWinnerButton();
     syncPendingWinners();
   } catch (e) { addSystemMessage('⚠ Не удалось загрузить победителей.'); }
 }
@@ -292,21 +295,27 @@ async function addWinnerToHistory(displayName, payout = '', site = null, dep = '
 // Правка вывода/депа/сайта: обновляем обе вкладки и базу (раньше уходило в базу только из «Все время»)
 function pushWinnerEdit(target) {
   if (!target) return;
-  [state.currentStreamWinners, state.winnersHistory].forEach((arr) => { const o = arr.find((x) => x.id === target.id); if (o && o !== target) { o.payout = target.payout; o.dep = target.dep; o.site = target.site; } });
+  [state.currentStreamWinners, state.winnersHistory, state.allWinnersForFilter].forEach((arr) => {
+    if (!arr) return;
+    const o = arr.find((x) => x.id === target.id);
+    if (o && o !== target) { o.payout = target.payout; o.dep = target.dep; o.site = target.site; }
+  });
   updateWinnerInApi(target.id, target.payout, target.dep, target.site);
 }
 async function deleteWinnerFromApi(id) {
   if (typeof id === 'string' && id.startsWith('temp_')) {
     state.winnersHistory = state.winnersHistory.filter((x) => x.id !== id);
     state.currentStreamWinners = state.currentStreamWinners.filter((x) => x.id !== id);
-    renderWinnersHistory(); saveChatState(); return;
+    if (state.allWinnersForFilter) state.allWinnersForFilter = state.allWinnersForFilter.filter((x) => x.id !== id);
+    renderWinnersHistory(); updatePickWinnerButton(); saveChatState(); return;
   }
   try {
     const res = await fetch(`${API_BASE}/winners/${id}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(res.status);
-    state.winnersHistory = state.winnersHistory.filter((x) => x.id !== id); 
+    state.winnersHistory = state.winnersHistory.filter((x) => x.id !== id);
     state.currentStreamWinners = state.currentStreamWinners.filter((x) => x.id !== id);
-    renderWinnersHistory(); saveChatState();
+    if (state.allWinnersForFilter) state.allWinnersForFilter = state.allWinnersForFilter.filter((x) => x.id !== id);
+    renderWinnersHistory(); updatePickWinnerButton(); saveChatState();
   } catch (e) { addSystemMessage('⚠ Не удалось удалить.'); }
 }
 async function updateWinnerInApi(id, payout, dep, site) {
@@ -732,13 +741,36 @@ function getActiveWinnerPool() {
   }
 
   if (state.onlyNewWinners) {
-    const winnerNames = new Set();
-    const addName = (w) => { if (w && w.name) winnerNames.add(String(w.name).toLowerCase().trim()); };
-    (state.winnersHistory || []).forEach(addName);
-    (state.currentStreamWinners || []).forEach(addName);
+    const parsePayout = (v) => {
+      const n = parseFloat(String(v || '').replace(',', '.').replace(/[^\d.-]/g, ''));
+      return isNaN(n) ? 0 : n;
+    };
+
+    const totalByUser = new Map();
+    const seen = new Set();
+    const all = [
+      ...(state.allWinnersForFilter || []),
+      ...(state.winnersHistory || []),
+      ...(state.currentStreamWinners || [])
+    ];
+
+    for (const w of all) {
+      if (!w || !w.name) continue;
+      if (w.id) {
+        if (seen.has(w.id)) continue;
+        seen.add(w.id);
+      }
+      const key = String(w.name).toLowerCase().trim();
+      const amount = parsePayout(w.payout);
+      if (amount > 0) {
+        totalByUser.set(key, (totalByUser.get(key) || 0) + amount);
+      }
+    }
+
     pool = pool.filter((login) => {
-      const display = String(state.users.get(login) || login).toLowerCase().trim();
-      return !winnerNames.has(login.toLowerCase()) && !winnerNames.has(display);
+      const lKey = String(login || '').toLowerCase().trim();
+      const dKey = String(state.users.get(login) || login).toLowerCase().trim();
+      return !(totalByUser.get(lKey) > 0) && !(totalByUser.get(dKey) > 0);
     });
   }
 
