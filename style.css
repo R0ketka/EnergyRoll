@@ -2771,82 +2771,110 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
 #site-buttons [data-site].drag-over  { outline: 2px dashed var(--accent, #e63858); }
 #reorder-sites-btn.active { background: var(--accent, #e63858); color: #fff; }
 
-/* ==== ЁЛКА ==== */
+/* ==== ЁЛКА (ВИД СБОКУ) ==== */
 #christmas-scene {
   position: relative;
-  width: min(90vw, 560px);
-  height: min(90vw, 560px);
-  max-height: 70vh;
+  width: min(92vw, 620px);
+  height: min(70vh, 480px);
   overflow: hidden;
   border-radius: 18px;
-  background: radial-gradient(circle at 50% 55%, rgba(20, 60, 100, 0.45), rgba(5, 20, 40, 0.9));
+  background: radial-gradient(ellipse at 50% 35%, #1e3a5f 0%, #0b1526 70%, #060b14 100%);
+  border: 1px solid rgba(255,255,255,0.08);
 }
 
-.christmas-tree {
+/* Сугроб внизу */
+.xmas-ground {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -15%;
+  height: 38%;
+  background: radial-gradient(ellipse at 50% 0%, #e2e8f0 0%, #94a3b8 55%, #475569 100%);
+  border-radius: 50%;
+  z-index: 2;
+  box-shadow: 0 -8px 30px rgba(190, 230, 255, 0.2);
+}
+
+/* Снег */
+.xmas-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  overflow: hidden;
+}
+.xmas-snow span {
+  position: absolute;
+  top: -20px;
+  color: rgba(255,255,255,0.75);
+  animation: xmasSnowFall linear infinite;
+}
+@keyframes xmasSnowFall {
+  0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.9; }
+  90%  { opacity: 0.9; }
+  100% { transform: translateY(520px) rotate(180deg); opacity: 0; }
+}
+
+/* Ёлка в центре (z-index выше задней половины людей и ниже передней) */
+.xmas-tree {
   position: absolute;
   left: 50%;
-  top: 55%;
-  transform: translate(-50%, -50%);
-  font-size: 130px;
-  line-height: 1;
-  z-index: 2;
-  filter: drop-shadow(0 0 20px rgba(255, 200, 80, 0.6));
-  animation: christmasTreeGlow 2s ease-in-out infinite alternate;
+  top: 52%;
+  width: 220px;
+  height: 290px;
+  transform: translate(-50%, -58%);
+  z-index: 10;
+  pointer-events: none;
+  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.35));
 }
 
-@keyframes christmasTreeGlow {
-  from { filter: drop-shadow(0 0 15px rgba(255, 200, 80, 0.5)) drop-shadow(0 0 30px rgba(255, 100, 100, 0.3)); }
-  to   { filter: drop-shadow(0 0 25px rgba(255, 200, 80, 0.9)) drop-shadow(0 0 45px rgba(255, 100, 100, 0.5)); }
-}
-
-.christmas-person {
+/* Модель человека */
+.xmas-person {
   position: absolute;
-  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  z-index: 3;
+  gap: 2px;
   pointer-events: none;
+  transform-origin: center bottom;
+  will-change: transform, left, top;
 }
 
-.christmas-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: 16px;
-  box-shadow: 0 3px 10px rgba(0,0,0,0.4), 0 0 0 2px rgba(255,255,255,0.15);
-}
-
-.christmas-name {
+.xmas-nick {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   color: #fff;
-  background: rgba(0,0,0,0.55);
-  padding: 2px 7px;
-  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 1px 6px;
+  border-radius: 8px;
   white-space: nowrap;
-  max-width: 100px;
+  max-width: 96px;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.3;
 }
 
-.christmas-person.winner .christmas-avatar {
-  box-shadow: 0 0 0 3px #ffd24a, 0 0 24px 6px rgba(255, 210, 74, 0.85);
-  animation: christmasWinnerPulse 0.6s ease-in-out infinite alternate;
+.xmas-figure {
+  width: 54px;
+  height: 74px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
 }
 
-.christmas-person.winner .christmas-name {
-  background: #ffd24a;
-  color: #3a2508;
+/* Победитель в центре */
+.xmas-person.winner .xmas-figure {
+  filter: drop-shadow(0 0 14px #facc15) drop-shadow(0 0 28px rgba(250, 204, 21, 0.8));
+  animation: xmasWinnerJump 0.55s ease-in-out infinite alternate;
+}
+.xmas-person.winner .xmas-nick {
+  background: #facc15;
+  color: #1e293b;
+  border-color: #fff;
+  font-size: 12px;
 }
 
-@keyframes christmasWinnerPulse {
-  from { transform: scale(1); }
-  to   { transform: scale(1.15); }
+@keyframes xmasWinnerJump {
+  from { transform: translateY(0) scale(1); }
+  to   { transform: translateY(-8px) scale(1.06); }
 }

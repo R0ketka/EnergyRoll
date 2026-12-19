@@ -3124,7 +3124,7 @@ async function playSledRace(pool, winnerLogin, winnerName) {
 }
 
 /* =========================================================
-   ЁЛКА — хоровод вокруг ёлки
+   ЁЛКА — вид сбоку: хоровод моделей людей вокруг ёлки
    ========================================================= */
 async function playChristmas(pool, winnerLogin, winnerName) {
   els.spinRoulette.hidden = true; els.spinDrum.hidden = true; els.spinCase.hidden = true;
@@ -3141,7 +3141,7 @@ async function playChristmas(pool, winnerLogin, winnerName) {
     if (!container) { els.spinChristmas.hidden = true; resolve(); return; }
     container.innerHTML = '';
 
-    // Пул: до 12 человек, победитель обязательно внутри
+    // Пул: до 11 человек + победитель (макс 12)
     let xPool = [...new Set(pool)];
     if (!xPool.includes(winnerLogin)) xPool.push(winnerLogin);
     if (xPool.length > 12) {
@@ -3154,70 +3154,183 @@ async function playChristmas(pool, winnerLogin, winnerName) {
     const N = xPool.length;
     const winnerIdx = xPool.indexOf(winnerLogin);
 
-    // Ёлка в центре
-    const tree = document.createElement('div');
-    tree.className = 'christmas-tree';
-    tree.textContent = '🎄';
-    container.appendChild(tree);
+    // Фон: сугроб + падающий снег
+    const ground = document.createElement('div');
+    ground.className = 'xmas-ground';
+    container.appendChild(ground);
 
-    const CX = 50, CY = 55, RADIUS = 30;
+    const snowLayer = document.createElement('div');
+    snowLayer.className = 'xmas-snow';
+    for (let i = 0; i < 26; i++) {
+      const flake = document.createElement('span');
+      flake.style.left = (Math.random() * 100) + '%';
+      flake.style.animationDelay = (Math.random() * 4) + 's';
+      flake.style.animationDuration = (3 + Math.random() * 3) + 's';
+      flake.style.fontSize = (8 + Math.random() * 8) + 'px';
+      flake.textContent = '❄';
+      snowLayer.appendChild(flake);
+    }
+    container.appendChild(snowLayer);
 
-    // Люди по кругу
-    const people = [];
-    xPool.forEach((login, i) => {
+    // Ёлка в центре (SVG с ярусами, звездой и игрушками)
+    const treeWrap = document.createElement('div');
+    treeWrap.className = 'xmas-tree';
+    treeWrap.innerHTML = `
+      <svg viewBox="0 0 200 280" width="100%" height="100%">
+        <defs>
+          <linearGradient id="xmasTreeGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#15803d"/>
+          </linearGradient>
+        </defs>
+        <!-- Ствол -->
+        <rect x="88" y="235" width="24" height="35" rx="4" fill="#78350f"/>
+        <!-- Ярусы ели -->
+        <polygon points="100,35 45,115 155,115" fill="url(#xmasTreeGrad)"/>
+        <polygon points="100,80 32,175 168,175" fill="url(#xmasTreeGrad)"/>
+        <polygon points="100,130 20,240 180,240" fill="url(#xmasTreeGrad)"/>
+        <!-- Игрушки-огоньки -->
+        <circle cx="85" cy="105" r="5" fill="#fde047"/>
+        <circle cx="115" cy="115" r="4" fill="#ef4444"/>
+        <circle cx="70" cy="160" r="5" fill="#38bdf8"/>
+        <circle cx="130" cy="165" r="5" fill="#fb923c"/>
+        <circle cx="100" cy="195" r="6" fill="#fde047"/>
+        <circle cx="60" cy="220" r="5" fill="#ef4444"/>
+        <circle cx="140" cy="218" r="5" fill="#a855f7"/>
+        <!-- Звезда на макушке -->
+        <polygon points="100,5 106,22 124,22 110,33 115,50 100,40 85,50 90,33 76,22 94,22" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+      </svg>
+    `;
+    container.appendChild(treeWrap);
+
+    // Параметры эллипса (вид сбоку)
+    const CX = 50, CY = 58;
+    const RX = 33, RY = 13;
+
+    // Создаём модель человека (полноценная фигурка с поднятыми руками)
+    function createPersonModel(login, name) {
+      let h = 0; for (let i = 0; i < login.length; i++) h = ((h << 5) - h + login.charCodeAt(i)) | 0;
+      const hue = Math.abs(h) % 360;
+      const coatColor = `hsl(${hue}, 65%, 46%)`;
+      const hatColor = `hsl(${(hue + 140) % 360}, 65%, 42%)`;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'xmas-person';
+
+      const nick = document.createElement('div');
+      nick.className = 'xmas-nick';
+      nick.textContent = name;
+      nick.title = name;
+
+      const figure = document.createElement('div');
+      figure.className = 'xmas-figure';
+      figure.innerHTML = `
+        <svg viewBox="0 0 80 110" width="100%" height="100%">
+          <!-- Ноги / валенки -->
+          <rect x="27" y="78" width="10" height="24" rx="4" fill="#1e293b"/>
+          <rect x="43" y="78" width="10" height="24" rx="4" fill="#1e293b"/>
+          <!-- Поднятые в хороводе руки -->
+          <path d="M 28 42 Q 8 28 6 16" stroke="${coatColor}" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <path d="M 52 42 Q 72 28 74 16" stroke="${coatColor}" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <!-- Кисти рук -->
+          <circle cx="6" cy="14" r="5" fill="#fcd34d"/>
+          <circle cx="74" cy="14" r="5" fill="#fcd34d"/>
+          <!-- Шуба / туловище -->
+          <path d="M 24 36 Q 40 30 56 36 L 60 82 Q 40 88 20 82 Z" fill="${coatColor}"/>
+          <!-- Шарф -->
+          <rect x="29" y="30" width="22" height="8" rx="3" fill="#ffffff" opacity="0.9"/>
+          <!-- Голова -->
+          <circle cx="40" cy="20" r="11" fill="#fde68a"/>
+          <!-- Шапка -->
+          <path d="M 28 17 Q 40 2 52 17 Z" fill="${hatColor}"/>
+          <circle cx="40" cy="4" r="4" fill="#ffffff"/>
+          <!-- Глазки-улыбка -->
+          <circle cx="36" cy="20" r="1.6" fill="#1e293b"/>
+          <circle cx="44" cy="20" r="1.6" fill="#1e293b"/>
+          <path d="M 36 25 Q 40 28 44 25" stroke="#1e293b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        </svg>
+      `;
+
+      wrap.appendChild(nick);
+      wrap.appendChild(figure);
+      container.appendChild(wrap);
+      return { el: wrap, nick, figure, login, name };
+    }
+
+    const people = xPool.map((login, i) => {
       const name = state.users.get(login) || login;
-      const baseAngle = -90 + (i * 360) / N;   // старт: сверху, по часовой
-
-      const person = document.createElement('div');
-      person.className = 'christmas-person';
-      person.dataset.login = login;
-
-      const nameEl = document.createElement('div');
-      nameEl.className = 'christmas-name';
-      nameEl.textContent = name;
-      nameEl.title = name;
-
-      const avatar = document.createElement('div');
-      avatar.className = 'christmas-avatar';
-      avatar.style.background = avatarGradient(login);
-      avatar.textContent = (name || '?').charAt(0).toUpperCase();
-
-      person.appendChild(nameEl);
-      person.appendChild(avatar);
-      container.appendChild(person);
-      people.push({ el: person, login, baseAngle });
+      const model = createPersonModel(login, name);
+      model.baseAngle = (i * 2 * Math.PI) / N;
+      return model;
     });
 
-    function layout(rotation) {
+    const winner = people[winnerIdx];
+
+    // Отрисовка позиции на эллипсе в перспективе
+    function renderFrame(rotation) {
       for (const p of people) {
-        const rad = (p.baseAngle + rotation) * Math.PI / 180;
-        p.el.style.left = (CX + Math.cos(rad) * RADIUS) + '%';
-        p.el.style.top  = (CY + Math.sin(rad) * RADIUS) + '%';
+        const theta = p.baseAngle + rotation;
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+
+        // Координаты на сцене
+        const x = CX + cosT * RX;
+        const y = CY + sinT * RY;
+
+        // Глубина: 0 = за ёлкой, 1 = перед ёлкой
+        const depth = (sinT + 1) / 2;
+        const scale = 0.58 + depth * 0.52; // от 0.58 сзади до 1.1 спереди
+
+        // Небольшое покачивание при хороводе
+        const bob = Math.abs(Math.sin(theta * 2 + rotation)) * 4;
+
+        // Смотрим внутрь круга: слева смотрят вправо, справа — влево
+        const flip = cosT > 0 ? -1 : 1;
+
+        p.el.style.left = x + '%';
+        p.el.style.top = y + '%';
+        p.el.style.zIndex = String(Math.round(depth * 18) + 1);
+        p.el.style.transform = `translate(-50%, -85%) scale(${(scale * flip).toFixed(3)}, ${scale.toFixed(3)}) translateY(${-bob}px)`;
       }
     }
-    layout(0);
 
-    const winner = people[winnerIdx];
-    // Хотим, чтобы победитель остановился сверху (-90°):
-    // baseAngle + R ≡ -90 (mod 360) → R = 360*5 − (baseAngle + 90)
-    const targetRotation = 360 * 5 - (winner.baseAngle + 90);
+    renderFrame(0);
 
-    const DURATION = 6000;
+    // Хотим, чтобы победитель остановился впереди по центру: theta = PI / 2 (sin = 1, cos = 0)
+    const targetTheta = Math.PI / 2;
+    let delta = targetTheta - winner.baseAngle;
+    while (delta < 0) delta += Math.PI * 2;
+    const targetRotation = Math.PI * 2 * 4 + delta; // 4 полных оборота + доводка
+
+    const DURATION = 6200;
     const startTime = performance.now();
 
     function tick(now) {
       if (spinCancel) { resolve(); return; }
       const t = Math.min((now - startTime) / DURATION, 1);
       const eased = 1 - Math.pow(1 - t, 3);
-      layout(targetRotation * eased);
-      if (t < 1) { requestAnimationFrame(tick); return; }
+      renderFrame(targetRotation * eased);
 
-      layout(targetRotation);
+      if (t < 1) {
+        requestAnimationFrame(tick);
+        return;
+      }
+
+      // Победитель остановился в центре перед ёлкой
+      renderFrame(targetRotation);
       winner.el.classList.add('winner');
-      try { burstConfetti(container, container.clientWidth * CX / 100, container.clientHeight * CY / 100, 44); } catch (e) {}
 
-      setTimeout(() => { els.spinChristmas.hidden = true; resolve(); }, 2000);
+      // Конфетти из-за ёлки/в центре
+      try {
+        burstConfetti(container, container.clientWidth * 0.5, container.clientHeight * 0.35, 48);
+      } catch (e) {}
+
+      setTimeout(() => {
+        els.spinChristmas.hidden = true;
+        resolve();
+      }, 2100);
     }
+
     requestAnimationFrame(tick);
   });
 }
