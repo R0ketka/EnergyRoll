@@ -2771,110 +2771,85 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
 #site-buttons [data-site].drag-over  { outline: 2px dashed var(--accent, #e63858); }
 #reorder-sites-btn.active { background: var(--accent, #e63858); color: #fff; }
 
-/* ==== ЁЛКА (ВИД СБОКУ) ==== */
+/* ==== ЁЛКА: хоровод вокруг ёлки ==== */
+.modal-content.spinning:has(#spin-christmas:not([hidden])) { max-width: min(1100px, 96vw); max-height: 97vh; padding: 16px; }
+#spin-christmas { max-width: none; }
 #christmas-scene {
+  --fh: 150px; --fw: 87px;
   position: relative;
-  width: min(92vw, 620px);
-  height: min(70vh, 480px);
+  width: min(94vw, 1040px);
+  height: min(72vh, 600px);
+  margin: 0 auto;
   overflow: hidden;
   border-radius: 18px;
-  background: radial-gradient(ellipse at 50% 35%, #1e3a5f 0%, #0b1526 70%, #060b14 100%);
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 100%, #f4f8ff 0%, #dfe9f7 45%, rgba(223,233,247,0) 46%),
+    linear-gradient(180deg, #060b1c 0%, #12234a 55%, #26427a 78%, #b9cdea 79%, #e6eefb 100%);
   border: 1px solid rgba(255,255,255,0.08);
 }
-
-/* Сугроб внизу */
-.xmas-ground {
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  bottom: -15%;
-  height: 38%;
-  background: radial-gradient(ellipse at 50% 0%, #e2e8f0 0%, #94a3b8 55%, #475569 100%);
+.xmas-ring {
+  position: absolute; left: 12%; width: 76%; top: 67.5%; height: 21%;
   border-radius: 50%;
-  z-index: 2;
-  box-shadow: 0 -8px 30px rgba(190, 230, 255, 0.2);
-}
-
-/* Снег */
-.xmas-snow {
-  position: absolute;
-  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.55) 0%, rgba(205,222,248,.35) 60%, rgba(205,222,248,0) 72%);
   pointer-events: none;
-  z-index: 25;
-  overflow: hidden;
 }
-.xmas-snow span {
-  position: absolute;
-  top: -20px;
-  color: rgba(255,255,255,0.75);
-  animation: xmasSnowFall linear infinite;
-}
+.xmas-snow { position: absolute; inset: 0; pointer-events: none; z-index: 200; overflow: hidden; }
+.xmas-snow span { position: absolute; top: -20px; color: #fff; opacity: .85; animation: xmasSnowFall linear infinite; }
 @keyframes xmasSnowFall {
-  0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
-  10%  { opacity: 0.9; }
-  90%  { opacity: 0.9; }
-  100% { transform: translateY(520px) rotate(180deg); opacity: 0; }
+  0%   { transform: translate3d(0,-20px,0) rotate(0deg); }
+  100% { transform: translate3d(30px,110vh,0) rotate(360deg); }
 }
-
-/* Ёлка в центре (z-index выше задней половины людей и ниже передней) */
 .xmas-tree {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  width: 220px;
-  height: 290px;
-  transform: translate(-50%, -58%);
-  z-index: 10;
-  pointer-events: none;
-  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.35));
+  position: absolute; left: 50%; bottom: 22%; height: 64%;
+  aspect-ratio: 2 / 3; transform: translateX(-50%);
+  z-index: 50; pointer-events: none;
 }
+.xmas-tree svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+.xl { stroke: rgba(255,255,255,.6); stroke-width: 1; animation: xmasTwinkle 1.6s ease-in-out infinite; }
+.xl-a { fill: #ff4d5e; animation-delay: 0s; }
+.xl-b { fill: #ffd34e; animation-delay: .5s; }
+.xl-c { fill: #5ac8fa; animation-delay: 1s; }
+@keyframes xmasTwinkle { 0%,100% { opacity: 1; filter: brightness(1.3); } 50% { opacity: .45; filter: none; } }
+.xmas-star { filter: drop-shadow(0 0 6px #ffe14d); animation: xmasStar 2s ease-in-out infinite; transform-origin: 100px 16px; }
+@keyframes xmasStar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 
-/* Модель человека */
 .xmas-person {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  position: absolute; left: 0; top: 0;
+  width: var(--fw);
+  display: flex; flex-direction: column; align-items: center;
+  transform-origin: 50% 100%;
+  will-change: transform;
   pointer-events: none;
-  transform-origin: center bottom;
-  will-change: transform, left, top;
 }
-
 .xmas-nick {
-  font-size: 11px;
-  font-weight: 800;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  padding: 1px 6px;
-  border-radius: 8px;
-  white-space: nowrap;
-  max-width: 96px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.3;
+  max-width: 130px; margin-bottom: 4px; padding: 2px 9px;
+  font: 700 14px/1.25 system-ui, sans-serif; color: #fff;
+  background: rgba(8,14,32,.72); border: 1px solid rgba(255,255,255,.25); border-radius: 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6);
 }
+.xmas-figure { width: var(--fw); height: var(--fh); position: relative; }
+.xmas-svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 100%; }
+.xmas-shadow {
+  position: absolute; left: 50%; bottom: -3px; width: 100%; height: 10px; transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(0,0,0,.35), rgba(0,0,0,0) 70%);
+}
+.xp-leg-l { transform-origin: 24px 68px; transform: rotate(calc(var(--sw, 0) * 1deg)); }
+.xp-leg-r { transform-origin: 36px 68px; transform: rotate(calc(var(--sw, 0) * -1deg)); }
+.xp-arm-l { transform-origin: 12px 44px; transform: rotate(calc(38deg + var(--id, 0) * 1deg + var(--sw, 0) * -0.6deg)); }
+.xp-arm-r { transform-origin: 48px 44px; transform: rotate(calc(-38deg - var(--id, 0) * 1deg + var(--sw, 0) * 0.6deg)); }
 
-.xmas-figure {
-  width: 54px;
-  height: 74px;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+.xmas-spot {
+  position: absolute; left: 50%; top: 88%; width: 28%; height: 9%;
+  transform: translate(-50%, -50%) scale(.4); opacity: 0; z-index: 55; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255,226,120,.85), rgba(255,226,120,0) 70%);
+  transition: opacity .6s, transform .6s;
 }
-
-/* Победитель в центре */
-.xmas-person.winner .xmas-figure {
-  filter: drop-shadow(0 0 14px #facc15) drop-shadow(0 0 28px rgba(250, 204, 21, 0.8));
-  animation: xmasWinnerJump 0.55s ease-in-out infinite alternate;
-}
+.xmas-spot.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.xmas-person.winner .xmas-figure { animation: xmasWinnerJump .55s ease-in-out infinite alternate; }
 .xmas-person.winner .xmas-nick {
-  background: #facc15;
-  color: #1e293b;
-  border-color: #fff;
-  font-size: 12px;
+  color: #2b1d00; background: linear-gradient(180deg, #ffe680, #ffb300);
+  border-color: #fff3b0; font-size: 17px; box-shadow: 0 0 16px rgba(255,200,40,.9);
+  text-shadow: none;
 }
-
-@keyframes xmasWinnerJump {
-  from { transform: translateY(0) scale(1); }
-  to   { transform: translateY(-8px) scale(1.06); }
-}
+@keyframes xmasWinnerJump { from { transform: translateY(0); } to { transform: translateY(-14px); } }

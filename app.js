@@ -3124,215 +3124,235 @@ async function playSledRace(pool, winnerLogin, winnerName) {
 }
 
 /* =========================================================
-   ЁЛКА — вид сбоку: хоровод моделей людей вокруг ёлки
+   ЁЛКА — люди выходят из-за ёлки и водят хоровод, кто остановился по центру — победил
    ========================================================= */
+let xmasRunId = 0;   // номер запуска: закрыли игру и запустили заново — старый запуск сам останавливается
 async function playChristmas(pool, winnerLogin, winnerName) {
-  els.spinRoulette.hidden = true; els.spinDrum.hidden = true; els.spinCase.hidden = true;
-  els.spinCards.hidden = true; els.spinWheel.hidden = true; els.spinBingo.hidden = true;
-  els.spinHotPotato.hidden = true; els.spinLaser.hidden = true; els.spinZeus.hidden = true;
-  els.spinElevator.hidden = true; els.spinSpotlight.hidden = true; els.spinClock.hidden = true;
-  els.spinClaw.hidden = true; els.spinPubg.hidden = true; els.spinBomb.hidden = true;
-  els.spinDark.hidden = true; els.spinCatch.hidden = true;
+  const runId = ++xmasRunId;
+  const alive = () => runId === xmasRunId && !spinCancel;
+  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
   els.spinChristmas.hidden = false;
-  await sleep(50);
+  await sleep(50); if (!alive()) return;
 
-  return new Promise((resolve) => {
-    const container = document.getElementById('christmas-scene');
-    if (!container) { els.spinChristmas.hidden = true; resolve(); return; }
-    container.innerHTML = '';
+  const container = document.getElementById('christmas-scene');
+  if (!container) { els.spinChristmas.hidden = true; return; }
+  container.innerHTML = '';
 
-    // Пул: до 11 человек + победитель (макс 12)
-    let xPool = [...new Set(pool)];
-    if (!xPool.includes(winnerLogin)) xPool.push(winnerLogin);
-    if (xPool.length > 12) {
-      const others = xPool.filter(l => l !== winnerLogin);
-      for (let i = others.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [others[i], others[j]] = [others[j], others[i]]; }
-      xPool = [winnerLogin, ...others.slice(0, 11)];
-    }
-    for (let i = xPool.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [xPool[i], xPool[j]] = [xPool[j], xPool[i]]; }
+  // Участники: победитель + до 11 случайных
+  let list = [...new Set(pool)];
+  if (!list.includes(winnerLogin)) list.push(winnerLogin);
+  if (list.length > 12) {
+    const others = list.filter((l) => l !== winnerLogin);
+    for (let i = others.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [others[i], others[j]] = [others[j], others[i]]; }
+    list = [winnerLogin, ...others.slice(0, 11)];
+  }
+  for (let i = list.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+  const N = list.length;
 
-    const N = xPool.length;
-    const winnerIdx = xPool.indexOf(winnerLogin);
+  // ---- сцена ----
+  const ring = document.createElement('div'); ring.className = 'xmas-ring'; container.appendChild(ring);
+  const snow = document.createElement('div'); snow.className = 'xmas-snow';
+  for (let i = 0; i < 34; i++) {
+    const s = document.createElement('span'); s.textContent = '❄';
+    s.style.left = (secureRandomInt(100)) + '%';
+    s.style.fontSize = (8 + secureRandomInt(12)) + 'px';
+    s.style.animationDuration = (5 + secureRandomInt(60) / 10) + 's';
+    s.style.animationDelay = (-secureRandomInt(80) / 10) + 's';
+    snow.appendChild(s);
+  }
+  container.appendChild(snow);
 
-    // Фон: сугроб + падающий снег
-    const ground = document.createElement('div');
-    ground.className = 'xmas-ground';
-    container.appendChild(ground);
+  const lights = [[100,24,'a'],[84,60,'b'],[118,66,'c'],[70,104,'a'],[104,98,'b'],[132,108,'c'],[56,142,'b'],[88,150,'c'],[122,144,'a'],[148,150,'b'],
+    [40,196,'c'],[74,200,'a'],[106,188,'b'],[138,198,'c'],[166,204,'a'],[26,250,'a'],[60,254,'b'],[96,246,'c'],[132,254,'a'],[168,250,'b']];
+  const tree = document.createElement('div'); tree.className = 'xmas-tree';
+  tree.innerHTML = `
+    <svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMax meet">
+      <defs>
+        <linearGradient id="xmasTreeGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2f9e5a"/><stop offset="1" stop-color="#0f5a33"/>
+        </linearGradient>
+        <radialGradient id="xmasStarGlow"><stop offset="0" stop-color="#fff3a0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3a0" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="88" y="268" width="24" height="28" rx="3" fill="#6b4226"/>
+      <polygon points="100,160 8,272 192,272" fill="url(#xmasTreeGrad)"/>
+      <polygon points="100,115 22,215 178,215" fill="url(#xmasTreeGrad)"/>
+      <polygon points="100,70 36,160 164,160" fill="url(#xmasTreeGrad)"/>
+      <polygon points="100,30 52,105 148,105" fill="url(#xmasTreeGrad)"/>
+      <path d="M20,236 Q60,262 100,240 T180,236" fill="none" stroke="#ffd34e" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+      <path d="M38,182 Q70,206 100,186 T162,182" fill="none" stroke="#ffd34e" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+      <path d="M58,128 Q80,148 100,132 T142,128" fill="none" stroke="#ffd34e" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+      <path d="M74,76 Q88,90 100,80 T126,76" fill="none" stroke="#ffd34e" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>
+      ${lights.map(([x, y, c]) => `<circle class="xl xl-${c}" cx="${x}" cy="${y}" r="5"/>`).join('')}
+      <circle cx="100" cy="14" r="26" fill="url(#xmasStarGlow)" class="xmas-star-glow"/>
+      <polygon class="xmas-star" points="100,0 105,11 117,12 108,20 111,32 100,26 89,32 92,20 83,12 95,11" fill="#ffe14d" stroke="#ffb300" stroke-width="1.2"/>
+    </svg>`;
+  container.appendChild(tree);
 
-    const snowLayer = document.createElement('div');
-    snowLayer.className = 'xmas-snow';
-    for (let i = 0; i < 26; i++) {
-      const flake = document.createElement('span');
-      flake.style.left = (Math.random() * 100) + '%';
-      flake.style.animationDelay = (Math.random() * 4) + 's';
-      flake.style.animationDuration = (3 + Math.random() * 3) + 's';
-      flake.style.fontSize = (8 + Math.random() * 8) + 'px';
-      flake.textContent = '❄';
-      snowLayer.appendChild(flake);
-    }
-    container.appendChild(snowLayer);
+  const spot = document.createElement('div'); spot.className = 'xmas-spot'; container.appendChild(spot);
 
-    // Ёлка в центре (SVG с ярусами, звездой и игрушками)
-    const treeWrap = document.createElement('div');
-    treeWrap.className = 'xmas-tree';
-    treeWrap.innerHTML = `
-      <svg viewBox="0 0 200 280" width="100%" height="100%">
-        <defs>
-          <linearGradient id="xmasTreeGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#22c55e"/>
-            <stop offset="100%" stop-color="#15803d"/>
-          </linearGradient>
-        </defs>
-        <!-- Ствол -->
-        <rect x="88" y="235" width="24" height="35" rx="4" fill="#78350f"/>
-        <!-- Ярусы ели -->
-        <polygon points="100,35 45,115 155,115" fill="url(#xmasTreeGrad)"/>
-        <polygon points="100,80 32,175 168,175" fill="url(#xmasTreeGrad)"/>
-        <polygon points="100,130 20,240 180,240" fill="url(#xmasTreeGrad)"/>
-        <!-- Игрушки-огоньки -->
-        <circle cx="85" cy="105" r="5" fill="#fde047"/>
-        <circle cx="115" cy="115" r="4" fill="#ef4444"/>
-        <circle cx="70" cy="160" r="5" fill="#38bdf8"/>
-        <circle cx="130" cy="165" r="5" fill="#fb923c"/>
-        <circle cx="100" cy="195" r="6" fill="#fde047"/>
-        <circle cx="60" cy="220" r="5" fill="#ef4444"/>
-        <circle cx="140" cy="218" r="5" fill="#a855f7"/>
-        <!-- Звезда на макушке -->
-        <polygon points="100,5 106,22 124,22 110,33 115,50 100,40 85,50 90,33 76,22 94,22" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
-      </svg>
-    `;
-    container.appendChild(treeWrap);
+  // ---- человечки ----
+  const COATS = ['#d63a4a', '#2f7de1', '#e0892b', '#8a4fd6', '#1fa37a', '#d6479c', '#3aa7c9', '#c9b21f'];
+  const HATS = ['#ffffff', '#ffd34e', '#ff6b6b', '#5ac8fa', '#a8e063'];
+  const SKINS = ['#ffd9b8', '#f2bf92', '#d9a073', '#b97c52'];
+  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const personSvg = (coat, hat, scarf, skin) => `
+    <svg viewBox="0 0 60 104" class="xmas-svg">
+      <g class="xp-leg xp-leg-l"><rect x="19" y="66" width="10" height="28" rx="4" fill="#2b3550"/><rect x="16" y="90" width="15" height="10" rx="5" fill="#3a2a22"/></g>
+      <g class="xp-leg xp-leg-r"><rect x="31" y="66" width="10" height="28" rx="4" fill="#2b3550"/><rect x="29" y="90" width="15" height="10" rx="5" fill="#3a2a22"/></g>
+      <g class="xp-arm xp-arm-l"><rect x="7" y="41" width="9" height="27" rx="4.5" fill="${coat}"/><circle cx="11.5" cy="70" r="5" fill="#f4f4f4"/></g>
+      <g class="xp-arm xp-arm-r"><rect x="44" y="41" width="9" height="27" rx="4.5" fill="${coat}"/><circle cx="48.5" cy="70" r="5" fill="#f4f4f4"/></g>
+      <rect x="13" y="38" width="34" height="34" rx="11" fill="${coat}"/>
+      <rect x="13" y="58" width="34" height="4" fill="rgba(0,0,0,.28)"/>
+      <circle cx="30" cy="48" r="1.7" fill="rgba(255,255,255,.75)"/><circle cx="30" cy="66" r="1.7" fill="rgba(255,255,255,.75)"/>
+      <rect x="17" y="35" width="26" height="8" rx="4" fill="${scarf}"/>
+      <rect x="36" y="38" width="7" height="20" rx="3" fill="${scarf}" transform="rotate(-8 39 38)"/>
+      <circle cx="30" cy="25" r="13" fill="${skin}"/>
+      <circle cx="25.5" cy="25" r="1.7" fill="#2a2a2a"/><circle cx="34.5" cy="25" r="1.7" fill="#2a2a2a"/>
+      <circle cx="22.5" cy="29.5" r="2.4" fill="rgba(255,90,90,.35)"/><circle cx="37.5" cy="29.5" r="2.4" fill="rgba(255,90,90,.35)"/>
+      <path d="M25.5 30 Q30 34.5 34.5 30" fill="none" stroke="#7a3b2e" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M16.5 22 Q17 6 30 6 Q43 6 43.5 22 Z" fill="${coat}"/>
+      <rect x="16" y="18" width="28" height="7" rx="3.5" fill="${hat}"/>
+      <circle cx="30" cy="5.5" r="4.2" fill="${hat}"/>
+    </svg>`;
 
-    // Параметры эллипса (вид сбоку)
-    const CX = 50, CY = 58;
-    const RX = 33, RY = 13;
-
-    // Создаём модель человека (полноценная фигурка с поднятыми руками)
-    function createPersonModel(login, name) {
-      let h = 0; for (let i = 0; i < login.length; i++) h = ((h << 5) - h + login.charCodeAt(i)) | 0;
-      const hue = Math.abs(h) % 360;
-      const coatColor = `hsl(${hue}, 65%, 46%)`;
-      const hatColor = `hsl(${(hue + 140) % 360}, 65%, 42%)`;
-
-      const wrap = document.createElement('div');
-      wrap.className = 'xmas-person';
-
-      const nick = document.createElement('div');
-      nick.className = 'xmas-nick';
-      nick.textContent = name;
-      nick.title = name;
-
-      const figure = document.createElement('div');
-      figure.className = 'xmas-figure';
-      figure.innerHTML = `
-        <svg viewBox="0 0 80 110" width="100%" height="100%">
-          <!-- Ноги / валенки -->
-          <rect x="27" y="78" width="10" height="24" rx="4" fill="#1e293b"/>
-          <rect x="43" y="78" width="10" height="24" rx="4" fill="#1e293b"/>
-          <!-- Поднятые в хороводе руки -->
-          <path d="M 28 42 Q 8 28 6 16" stroke="${coatColor}" stroke-width="8" stroke-linecap="round" fill="none"/>
-          <path d="M 52 42 Q 72 28 74 16" stroke="${coatColor}" stroke-width="8" stroke-linecap="round" fill="none"/>
-          <!-- Кисти рук -->
-          <circle cx="6" cy="14" r="5" fill="#fcd34d"/>
-          <circle cx="74" cy="14" r="5" fill="#fcd34d"/>
-          <!-- Шуба / туловище -->
-          <path d="M 24 36 Q 40 30 56 36 L 60 82 Q 40 88 20 82 Z" fill="${coatColor}"/>
-          <!-- Шарф -->
-          <rect x="29" y="30" width="22" height="8" rx="3" fill="#ffffff" opacity="0.9"/>
-          <!-- Голова -->
-          <circle cx="40" cy="20" r="11" fill="#fde68a"/>
-          <!-- Шапка -->
-          <path d="M 28 17 Q 40 2 52 17 Z" fill="${hatColor}"/>
-          <circle cx="40" cy="4" r="4" fill="#ffffff"/>
-          <!-- Глазки-улыбка -->
-          <circle cx="36" cy="20" r="1.6" fill="#1e293b"/>
-          <circle cx="44" cy="20" r="1.6" fill="#1e293b"/>
-          <path d="M 36 25 Q 40 28 44 25" stroke="#1e293b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-        </svg>
-      `;
-
-      wrap.appendChild(nick);
-      wrap.appendChild(figure);
-      container.appendChild(wrap);
-      return { el: wrap, nick, figure, login, name };
-    }
-
-    const people = xPool.map((login, i) => {
-      const name = state.users.get(login) || login;
-      const model = createPersonModel(login, name);
-      model.baseAngle = (i * 2 * Math.PI) / N;
-      return model;
-    });
-
-    const winner = people[winnerIdx];
-
-    // Отрисовка позиции на эллипсе в перспективе
-    function renderFrame(rotation) {
-      for (const p of people) {
-        const theta = p.baseAngle + rotation;
-        const sinT = Math.sin(theta);
-        const cosT = Math.cos(theta);
-
-        // Координаты на сцене
-        const x = CX + cosT * RX;
-        const y = CY + sinT * RY;
-
-        // Глубина: 0 = за ёлкой, 1 = перед ёлкой
-        const depth = (sinT + 1) / 2;
-        const scale = 0.58 + depth * 0.52; // от 0.58 сзади до 1.1 спереди
-
-        // Небольшое покачивание при хороводе
-        const bob = Math.abs(Math.sin(theta * 2 + rotation)) * 4;
-
-        // Смотрим внутрь круга: слева смотрят вправо, справа — влево
-        const flip = cosT > 0 ? -1 : 1;
-
-        p.el.style.left = x + '%';
-        p.el.style.top = y + '%';
-        p.el.style.zIndex = String(Math.round(depth * 18) + 1);
-        p.el.style.transform = `translate(-50%, -85%) scale(${(scale * flip).toFixed(3)}, ${scale.toFixed(3)}) translateY(${-bob}px)`;
-      }
-    }
-
-    renderFrame(0);
-
-    // Хотим, чтобы победитель остановился впереди по центру: theta = PI / 2 (sin = 1, cos = 0)
-    const targetTheta = Math.PI / 2;
-    let delta = targetTheta - winner.baseAngle;
-    while (delta < 0) delta += Math.PI * 2;
-    const targetRotation = Math.PI * 2 * 4 + delta; // 4 полных оборота + доводка
-
-    const DURATION = 6200;
-    const startTime = performance.now();
-
-    function tick(now) {
-      if (spinCancel) { resolve(); return; }
-      const t = Math.min((now - startTime) / DURATION, 1);
-      const eased = 1 - Math.pow(1 - t, 3);
-      renderFrame(targetRotation * eased);
-
-      if (t < 1) {
-        requestAnimationFrame(tick);
-        return;
-      }
-
-      // Победитель остановился в центре перед ёлкой
-      renderFrame(targetRotation);
-      winner.el.classList.add('winner');
-
-      // Конфетти из-за ёлки/в центре
-      try {
-        burstConfetti(container, container.clientWidth * 0.5, container.clientHeight * 0.35, 48);
-      } catch (e) {}
-
-      setTimeout(() => {
-        els.spinChristmas.hidden = true;
-        resolve();
-      }, 2100);
-    }
-
-    requestAnimationFrame(tick);
+  const people = list.map((login, i) => {
+    const h = hash(login);
+    const coat = COATS[h % COATS.length];
+    const hat = HATS[(h >>> 4) % HATS.length];
+    const scarf = COATS[(h >>> 8) % COATS.length] === coat ? '#ffffff' : COATS[(h >>> 8) % COATS.length];
+    const skin = SKINS[(h >>> 12) % SKINS.length];
+    const el = document.createElement('div'); el.className = 'xmas-person'; el.style.visibility = 'hidden';
+    const nick = document.createElement('div'); nick.className = 'xmas-nick';
+    nick.textContent = state.users.get(login) || login;
+    const fig = document.createElement('div'); fig.className = 'xmas-figure';
+    fig.innerHTML = personSvg(coat, hat, scarf, skin);
+    const sh = document.createElement('div'); sh.className = 'xmas-shadow';
+    el.append(sh, nick, fig);
+    container.appendChild(el);
+    return { login, el, fig, svg: fig.firstElementChild, theta: 0, prev: null, speed: 0, flip: 1, travel: 0, start: 0, dur: 1, idx: i };
   });
+  const winner = people.find((p) => p.login === winnerLogin);
+
+  // ---- расписание ----
+  // слоты равномерно по кругу, отсчёт от точки «за ёлкой» (-PI/2); идут по короткой стороне
+  const TWO = Math.PI * 2;
+  const slots = people.map((_, k) => (k + 0.5) * TWO / N);
+  const slotOf = new Map();   // человек -> слот
+  const shuffledIdx = people.map((_, k) => k);
+  for (let i = shuffledIdx.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [shuffledIdx[i], shuffledIdx[j]] = [shuffledIdx[j], shuffledIdx[i]]; }
+  people.forEach((p, k) => { slotOf.set(p, slots[shuffledIdx[k]]); });
+  const byTravel = [...people].sort((a, b) => {
+    const da = Math.min(slotOf.get(a), TWO - slotOf.get(a)), db = Math.min(slotOf.get(b), TWO - slotOf.get(b));
+    return db - da;
+  });
+  byTravel.forEach((p, k) => {
+    const o = slotOf.get(p);
+    p.slot = o;
+    p.travel = o <= Math.PI ? o : -(TWO - o);          // со знаком: вправо или влево от ёлки
+    p.start = 400 + k * 230;
+    p.dur = 1000 + Math.abs(p.travel) * 380;
+  });
+  const T_EMERGE_END = Math.max(...people.map((p) => p.start + p.dur)) + 300;
+
+  // сколько повернуть кольцо, чтобы победитель встал спереди по центру (theta = PI/2)
+  const wSlot = winner.slot;
+  const delta = (((Math.PI - wSlot) % TWO) + TWO) % TWO;
+  const TURNS = 4;
+  const R_TOTAL = TURNS * TWO + delta;
+  const DANCE_MS = 8200;
+
+  // профиль скорости: плавный разгон, ровный бег, долгое торможение до нуля
+  const SAMPLES = 800, cum = new Float64Array(SAMPLES + 1);
+  const speedAt = (u) => {
+    const ramp = Math.min(1, u / 0.07); const r = ramp * ramp * (3 - 2 * ramp);
+    const dec = u < 0.45 ? 1 : Math.pow(Math.max(0, 1 - (u - 0.45) / 0.55), 2.2);
+    return r * dec;
+  };
+  for (let i = 1; i <= SAMPLES; i++) cum[i] = cum[i - 1] + speedAt((i - 0.5) / SAMPLES);
+  const rotAt = (u) => {
+    const x = Math.min(1, Math.max(0, u)) * SAMPLES; const i = Math.min(SAMPLES - 1, Math.floor(x));
+    return R_TOTAL * (cum[i] + (cum[i + 1] - cum[i]) * (x - i)) / cum[SAMPLES];
+  };
+  const easeIO = (p) => p * p * (3 - 2 * p);
+
+  // ---- отрисовка ----
+  const CYF = 0.78, RXF = 0.36, RYF = 0.095;
+  let lastT = 0;
+  const render = (t, rot, final) => {
+    const W = container.clientWidth, H = container.clientHeight;
+    if (!W || !H) return;
+    const U = Math.min(H, W * 0.62);
+    const fh = U * 0.30, fw = fh * 0.58;
+    container.style.setProperty('--fh', fh + 'px');
+    container.style.setProperty('--fw', fw + 'px');
+    const cx = W / 2, cy = H * CYF, RX = W * RXF, RY = H * RYF;
+    const dt = Math.max(1, t - lastT) / 1000; lastT = t;
+    people.forEach((p) => {
+      const pr = Math.min(1, Math.max(0, (t - p.start) / p.dur));
+      if (t < p.start) { p.el.style.visibility = 'hidden'; return; }
+      p.el.style.visibility = 'visible';
+      const th = -Math.PI / 2 + p.travel * easeIO(pr) + rot;
+      const sn = Math.sin(th), cs = Math.cos(th);
+      const x = cx + cs * RX, y = cy + sn * RY;
+      const depth = (sn + 1) / 2;
+      const sc = 0.62 + depth * 0.48;
+      const om = p.prev === null ? 0 : Math.abs(th - p.prev) / dt;
+      p.prev = th; p.speed += (om - p.speed) * 0.25;
+      const amp = final ? 0 : Math.min(1, p.speed / 0.7);
+      const phase = th * 17 + p.idx;
+      const sw = Math.sin(phase) * 30 * amp;
+      const idle = Math.sin(t / 260 + p.idx * 1.3) * 7 * (1 - amp * 0.6);
+      const bob = -Math.abs(Math.sin(phase)) * 4 * amp - (1 - amp) * Math.max(0, Math.sin(t / 300 + p.idx)) * 1.5;
+      const vx = -sn * RX;
+      if (Math.abs(vx) > 1e-3 && amp > 0.05) p.flip = vx >= 0 ? 1 : -1;
+      if (final) p.flip = 1;
+      p.theta = th;
+      p.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%) scale(${sc.toFixed(3)})`;
+      const z = sn < 0 ? 20 + Math.round(depth * 20) : 60 + Math.round(depth * 20);
+      p.el.style.zIndex = (final && p === winner) ? 120 : z;
+      p.fig.style.setProperty('--sw', sw.toFixed(1));
+      p.fig.style.setProperty('--id', idle.toFixed(1));
+      p.svg.style.transform = `translateY(${bob.toFixed(1)}px) scaleX(${p.flip})`;
+    });
+  };
+
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const t0 = performance.now();
+
+  // 1) выход из-за ёлки
+  while (alive()) {
+    const t = performance.now() - t0;
+    if (t >= T_EMERGE_END) break;
+    render(t, 0, false);
+    await frame();
+  }
+  if (!alive()) return;
+
+  // 2) хоровод с торможением
+  const d0 = performance.now();
+  while (alive()) {
+    const dn = performance.now() - d0;
+    const u = Math.min(1, dn / DANCE_MS);
+    render(T_EMERGE_END + dn, rotAt(u), false);
+    if (u >= 1) break;
+    await frame();
+  }
+  if (!alive()) return;
+
+  // 3) все замерли, победитель по центру
+  render(T_EMERGE_END + DANCE_MS + 50, R_TOTAL, true);
+  winner.el.classList.add('winner');
+  spot.classList.add('on');
+  container.classList.add('done');
+  try { burstConfetti(container, container.clientWidth * 0.5, container.clientHeight * 0.45, 56); } catch (e) {}
+  // удержим кадр «замерли» и дадим мигать анимации победителя
+  const hold = performance.now();
+  while (alive() && performance.now() - hold < 2400) {
+    render(T_EMERGE_END + DANCE_MS + (performance.now() - hold), R_TOTAL, true);
+    await frame();
+  }
+  if (!alive()) return;
+  els.spinChristmas.hidden = true;
 }
 
 /* === ПОЙМАЙ ОГОНЁК: огонёк бежит по кругу из ников, стример жмёт «СТОП», огонёк по инерции проезжает ещё немного === */
@@ -3586,7 +3606,7 @@ function closeWinnerModal() {
   document.getElementById('spin-santa').hidden = true;
   document.getElementById('spin-snow').hidden = true;
   { const sv = document.getElementById('spin-sled'); if (sv) sv.hidden = true; }
-  [els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch].forEach((el) => { if (el) el.hidden = true; });
+  [els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch, els.spinChristmas].forEach((el) => { if (el) el.hidden = true; });
   els.modalPayoutInput.value = ''; clearWinnerTimer(); state.currentWinner = null;
   if (window.WinnerInfo) WinnerInfo.reset();
   if (els.modalDepInput) els.modalDepInput.value = '';
