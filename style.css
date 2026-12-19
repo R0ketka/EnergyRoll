@@ -2760,3 +2760,13 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   margin-left: 6px !important;
   font-weight: normal !important;
 }
+
+#site-buttons [data-site] img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+#site-buttons [data-site].reorder-mode { cursor: grab; }
+#site-buttons [data-site].dragging   { opacity: .4; }
+#site-buttons [data-site].drag-over  { outline: 2px dashed var(--accent, #e63858); }
+#reorder-sites-btn.active { background: var(--accent, #e63858); color: #fff; }

@@ -52,9 +52,13 @@ app.get('/api/winners', async (req, res) => {
 });
 
 app.post('/api/winners', async (req, res) => {
-  const { name, payout, dep, site, streamer } = req.body;
+  const { name, payout, dep, site, streamer, forPoints } = req.body;
   if (!name || !streamer) return res.status(400).json({ error: 'name and streamer required' });
-  const doc = await Winner.create({ name, payout, dep, site, streamer: streamer.toLowerCase() });
+  const doc = await Winner.create({
+    name, payout, dep, site,
+    streamer: streamer.toLowerCase(),
+    forPoints: !!forPoints
+  });
   res.status(201).json({ ...doc.toObject(), id: doc._id });
 });
 

@@ -222,9 +222,8 @@ async function loadWinnersFromApi() {
     const res = await fetch(`${API_BASE}/winners?streamer=${state.userLogin}&all=1`);
     if (!res.ok) throw new Error(res.status);
     const list = await res.json();
-    const serverList = list.map((w) => ({ id: w.id, name: w.name, payout: w.payout || '', site: w.site || null, dep: w.dep || '', createdAt: w.createdAt }));
-
-    state.allWinnersForFilter = serverList; // полная история для фильтра
+    const serverList = list.map((w) => ({ id: w.id, name: w.name, payout: w.payout || '', site: w.site || null, dep: w.dep || '', forPoints: !!w.forPoints, createdAt: w.createdAt }));
+    state.allWinnersForFilter = serverList;
 
     const serverIds = new Set(serverList.map((w) => w.id));
     const keep = []; const seen = new Set();
@@ -249,20 +248,20 @@ async function syncWinnerToApi(w) {
     return;
   }
   w._syncing = true; w._pending = true; w._failed = false; renderWinnersHistory();
-  const tempId = w.id; const sent = { payout: w.payout, dep: w.dep, site: w.site };
+  const tempId = w.id; const sent = { payout: w.payout, dep: w.dep, site: w.site, forPoints: !!w.forPoints };
   const delays = [0, 1200, 3500, 8000];
   for (let attempt = 0; attempt < delays.length; attempt++) {
     if (delays[attempt]) await new Promise((r) => setTimeout(r, delays[attempt]));
     try {
       const res = await fetch(`${API_BASE}/winners`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: w.name, payout: sent.payout, dep: sent.dep, site: sent.site, streamer }) });
+        body: JSON.stringify({ name: w.name, payout: sent.payout, dep: sent.dep, site: sent.site, forPoints: sent.forPoints, streamer }) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const saved = await res.json();
       [state.currentStreamWinners, state.winnersHistory].forEach((arr) => arr.forEach((x) => { if (x.id === tempId) { x.id = saved.id; x._pending = false; x._failed = false; } }));
       w.id = saved.id; w._pending = false; w._failed = false; w._syncing = false;
       const stillThere = state.currentStreamWinners.includes(w) || state.winnersHistory.includes(w);
-      if (!stillThere) { fetch(`${API_BASE}/winners/${saved.id}`, { method: 'DELETE' }).catch(() => {}); return; }   // удалили, пока отправлялся
-      if (w.payout !== sent.payout || w.dep !== sent.dep || w.site !== sent.site) updateWinnerInApi(w.id, w.payout, w.dep, w.site);   // правили во время отправки
+      if (!stillThere) { fetch(`${API_BASE}/winners/${saved.id}`, { method: 'DELETE' }).catch(() => {}); return; }
+      if (w.payout !== sent.payout || w.dep !== sent.dep || w.site !== sent.site) updateWinnerInApi(w.id, w.payout, w.dep, w.site);
       renderWinnersHistory(); saveChatState();
       return;
     } catch (e) { /* пробуем ещё раз */ }
@@ -283,14 +282,14 @@ async function syncPendingWinners() {
   } finally { winnersSyncRunning = false; }
 }
 
-async function addWinnerToHistory(displayName, payout = '', site = null, dep = '') {
+async function addWinnerToHistory(displayName, payout = '', site = null, dep = '', forPoints = false) {
   const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-  const newWinner = { id: tempId, name: displayName, payout, site, dep, createdAt: new Date().toISOString(), _pending: true };
+  const newWinner = { id: tempId, name: displayName, payout, site, dep, forPoints: !!forPoints, createdAt: new Date().toISOString(), _pending: true };
   state.currentStreamWinners.unshift(newWinner);
-  state.winnersHistory.unshift(newWinner);            // сразу и «За стрим», и «Все время»
+  state.winnersHistory.unshift(newWinner);
   if (state.winnersHistory.length > 100) state.winnersHistory.length = 100;
   renderWinnersHistory(); saveChatState();
-  await syncWinnerToApi(newWinner);                   // сразу в базу
+  await syncWinnerToApi(newWinner);
 }
 // Правка вывода/депа/сайта: обновляем обе вкладки и базу (раньше уходило в базу только из «Все время»)
 function pushWinnerEdit(target) {
@@ -638,6 +637,9 @@ function initSiteReorder() {
   const container = document.getElementById('site-buttons');
   if (!btn || !container) return;
 
+  // Картинки внутри кнопок не должны перехватывать перетаскивание
+  container.querySelectorAll('[data-site] img').forEach(img => { img.draggable = false; });
+
   btn.addEventListener('click', () => {
     sitesEditMode = !sitesEditMode;
     btn.classList.toggle('active', sitesEditMode);
@@ -649,38 +651,49 @@ function initSiteReorder() {
   });
 
   let dragSrc = null;
+
   container.addEventListener('dragstart', (e) => {
     if (!sitesEditMode) { e.preventDefault(); return; }
     const t = e.target.closest('[data-site]');
-    if (!t) return;
+    if (!t) { e.preventDefault(); return; }
     dragSrc = t;
     e.dataTransfer.effectAllowed = 'move';
     try { e.dataTransfer.setData('text/plain', t.dataset.site); } catch (err) {}
     t.classList.add('dragging');
   });
+
   container.addEventListener('dragover', (e) => {
     if (!sitesEditMode || !dragSrc) return;
-    const t = e.target.closest('[data-site]');
-    if (!t || t === dragSrc) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    t.classList.add('drag-over');
+    const t = e.target.closest('[data-site]');
+    container.querySelectorAll('.drag-over').forEach(el => { if (el !== t) el.classList.remove('drag-over'); });
+    if (t && t !== dragSrc) t.classList.add('drag-over');
   });
+
   container.addEventListener('dragleave', (e) => {
     const t = e.target.closest('[data-site]');
     if (t) t.classList.remove('drag-over');
   });
+
   container.addEventListener('drop', (e) => {
     if (!sitesEditMode || !dragSrc) return;
-    const t = e.target.closest('[data-site]');
-    if (!t || t === dragSrc) return;
     e.preventDefault();
-    t.classList.remove('drag-over');
-    const children = [...container.children];
-    if (children.indexOf(dragSrc) < children.indexOf(t)) container.insertBefore(dragSrc, t.nextSibling);
-    else container.insertBefore(dragSrc, t);
+    const t = e.target.closest('[data-site]');
+    container.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+
+    if (t && t !== dragSrc) {
+      const children = [...container.children].filter(el => el.hasAttribute('data-site'));
+      const srcIdx = children.indexOf(dragSrc);
+      const dstIdx = children.indexOf(t);
+      if (srcIdx < dstIdx) container.insertBefore(dragSrc, t.nextSibling);
+      else container.insertBefore(dragSrc, t);
+    } else {
+      container.appendChild(dragSrc);
+    }
     saveSiteOrder();
   });
+
   container.addEventListener('dragend', () => {
     if (dragSrc) dragSrc.classList.remove('dragging');
     dragSrc = null;
@@ -704,8 +717,6 @@ function initPanelLayout() {
   initPanelResize();
   initPanelDrag();
 }
-
-initSiteReorder();
 
 /* =========================================================
    ТОП ПО СООБЩЕНИЯМ
@@ -756,6 +767,7 @@ function getActiveWinnerPool() {
 
     for (const w of all) {
       if (!w || !w.name) continue;
+      if (w.forPoints) continue;              
       if (w.id) {
         if (seen.has(w.id)) continue;
         seen.add(w.id);
@@ -3393,16 +3405,27 @@ function updateSortWinnersButton() {
 function createAddWinnerForm() {
   const form = document.createElement('div'); form.className = 'winner-add-form';
   const nameInput = document.createElement('input'); nameInput.className = 'winner-add-name'; nameInput.placeholder = 'Ник';
-  const siteSelect = document.createElement('select'); siteSelect.className = 'winner-add-site'; siteSelect.innerHTML = '<option value="">— сайт —</option>' + SITES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  const siteSelect = document.createElement('select'); siteSelect.className = 'winner-add-site'; siteSelect.innerHTML = '<option value="">-- сайт --</option>' + SITES.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
   const payoutInput = document.createElement('input'); payoutInput.className = 'winner-add-payout'; payoutInput.placeholder = 'Вывод';
   const depInput = document.createElement('input'); depInput.className = 'winner-add-dep'; depInput.placeholder = 'Деп';
+
+  const pointsLabel = document.createElement('label');
+  pointsLabel.className = 'winner-add-points';
+  pointsLabel.title = 'За баллы: человек сможет участвовать даже с активным фильтром «только новые»';
+  pointsLabel.style.cssText = 'display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#aaa;cursor:pointer;user-select:none;';
+  const pointsInput = document.createElement('input');
+  pointsInput.type = 'checkbox'; pointsInput.className = 'winner-add-points-checkbox';
+  pointsLabel.appendChild(pointsInput);
+  pointsLabel.appendChild(document.createTextNode('за баллы'));
+
   const addBtn = document.createElement('button'); addBtn.className = 'winner-add-btn'; addBtn.type = 'button'; addBtn.textContent = '+';
   addBtn.addEventListener('click', () => {
     const name = nameInput.value.trim(); if (!name) { nameInput.focus(); return; }
-    addWinnerToHistory(name, payoutInput.value.trim(), siteSelect.value || null, depInput.value.trim());
+    addWinnerToHistory(name, payoutInput.value.trim(), siteSelect.value || null, depInput.value.trim(), pointsInput.checked);
     const newName = els.winnersHistory.querySelector('.winner-add-name'); if (newName) newName.focus();
   });
-  form.appendChild(nameInput); form.appendChild(siteSelect); form.appendChild(payoutInput); form.appendChild(depInput); form.appendChild(addBtn);
+  form.appendChild(nameInput); form.appendChild(siteSelect); form.appendChild(payoutInput);
+  form.appendChild(depInput); form.appendChild(pointsLabel); form.appendChild(addBtn);
   return form;
 }
 function renderWinnersHistory() {
