@@ -3215,6 +3215,65 @@ async function playChristmas(pool, winnerLogin, winnerName) {
       <circle cx="30" cy="5.5" r="4.2" fill="${hat}"/>
     </svg>`;
 
+  // особые модели для отдельных ников
+  const SPECIAL_SVG = {
+    eneeergyshow: () => `
+    <svg viewBox="0 0 60 104" class="xmas-svg">
+      <g class="xp-leg xp-leg-l"><rect x="19" y="66" width="10" height="28" rx="4" fill="#b3202e"/><rect x="16" y="89" width="15" height="11" rx="5" fill="#161616"/></g>
+      <g class="xp-leg xp-leg-r"><rect x="31" y="66" width="10" height="28" rx="4" fill="#b3202e"/><rect x="29" y="89" width="15" height="11" rx="5" fill="#161616"/></g>
+      <g class="xp-arm xp-arm-l"><rect x="7" y="41" width="9" height="27" rx="4.5" fill="#d3202f"/><rect x="7" y="62" width="9" height="4" fill="#fff"/><circle cx="11.5" cy="70" r="5" fill="#161616"/></g>
+      <g class="xp-arm xp-arm-r"><rect x="44" y="41" width="9" height="27" rx="4.5" fill="#d3202f"/><rect x="44" y="62" width="9" height="4" fill="#fff"/><circle cx="48.5" cy="70" r="5" fill="#161616"/></g>
+      <rect x="11" y="38" width="38" height="36" rx="12" fill="#d3202f"/>
+      <rect x="27" y="40" width="6" height="34" fill="#fff"/>
+      <rect x="11" y="57" width="38" height="6" fill="#161616"/><rect x="26" y="56" width="8" height="8" rx="1.5" fill="#ffc933"/>
+      <circle cx="30" cy="25" r="13" fill="#ffd2b0"/>
+      <circle cx="25.5" cy="23" r="1.7" fill="#222"/><circle cx="34.5" cy="23" r="1.7" fill="#222"/>
+      <circle cx="30" cy="27" r="2.4" fill="#f09a86"/>
+      <path d="M15 27 Q16 44 30 46 Q44 44 45 27 Q40 33 30 32 Q20 33 15 27 Z" fill="#fff"/>
+      <path d="M25 32 Q30 36 35 32" fill="none" stroke="#a5503d" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M15.5 20 Q17 3 30 3 Q43 3 44.5 20 Z" fill="#d3202f"/>
+      <rect x="14" y="16" width="32" height="8" rx="4" fill="#fff"/>
+      <circle cx="44" cy="8" r="5" fill="#fff"/>
+    </svg>`,
+    nrg_bain_ua: () => `
+    <svg viewBox="0 0 60 104" class="xmas-svg">
+      <g class="xp-leg xp-leg-l"><rect x="21" y="72" width="8" height="22" rx="4" fill="#eaf4ff"/><rect x="18" y="90" width="13" height="10" rx="5" fill="#ffffff" stroke="#9cc7ee" stroke-width="1"/></g>
+      <g class="xp-leg xp-leg-r"><rect x="31" y="72" width="8" height="22" rx="4" fill="#eaf4ff"/><rect x="29" y="90" width="13" height="10" rx="5" fill="#ffffff" stroke="#9cc7ee" stroke-width="1"/></g>
+      <path d="M44 28 Q58 50 54 76 Q50 84 47 76 Q49 52 41 36 Z" fill="#e8c27a"/>
+      <g class="xp-arm xp-arm-l"><rect x="7" y="41" width="9" height="27" rx="4.5" fill="#6fb6ff"/><rect x="7" y="62" width="9" height="4" fill="#fff"/><circle cx="11.5" cy="70" r="5" fill="#fff"/></g>
+      <g class="xp-arm xp-arm-r"><rect x="44" y="41" width="9" height="27" rx="4.5" fill="#6fb6ff"/><rect x="44" y="62" width="9" height="4" fill="#fff"/><circle cx="48.5" cy="70" r="5" fill="#fff"/></g>
+      <path d="M17 38 H43 L50 84 H10 Z" fill="#6fb6ff"/>
+      <path d="M10 80 H50 L50.5 86 H9.5 Z" fill="#fff"/>
+      <rect x="17" y="55" width="26" height="4" fill="#3d86d6"/>
+      <path d="M30 40 V84" stroke="#fff" stroke-width="3"/>
+      <circle cx="30" cy="25" r="13" fill="#ffe0c8"/>
+      <path d="M16.5 24 Q17 9 30 9 Q43 9 43.5 24 Q40 14 30 14 Q20 14 16.5 24 Z" fill="#e8c27a"/>
+      <circle cx="25.5" cy="26" r="1.7" fill="#222"/><circle cx="34.5" cy="26" r="1.7" fill="#222"/>
+      <circle cx="22.5" cy="30" r="2.4" fill="rgba(255,90,110,.4)"/><circle cx="37.5" cy="30" r="2.4" fill="rgba(255,90,110,.4)"/>
+      <path d="M26 31 Q30 35 34 31" fill="none" stroke="#c0485a" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M17 15 L21 3 L25.5 11 L30 0 L34.5 11 L39 3 L43 15 Z" fill="#cfe9ff" stroke="#4a9be0" stroke-width="1.2"/>
+      <circle cx="30" cy="9" r="2" fill="#fff"/>
+    </svg>`,
+    b0thot1: () => `
+    <svg viewBox="0 0 60 104" class="xmas-svg">
+      <g class="xp-leg xp-leg-l"></g><g class="xp-leg xp-leg-r"></g>
+      <g class="xp-arm xp-arm-l"><rect x="3" y="52" width="26" height="3" rx="1.5" fill="#6b4226" transform="rotate(-20 29 53)"/><path d="M5 58 l-4 -4 M7 55 l-5 0" stroke="#6b4226" stroke-width="2" stroke-linecap="round"/></g>
+      <g class="xp-arm xp-arm-r"><rect x="31" y="52" width="26" height="3" rx="1.5" fill="#6b4226" transform="rotate(20 31 53)"/><path d="M55 58 l4 -4 M53 55 l5 0" stroke="#6b4226" stroke-width="2" stroke-linecap="round"/></g>
+      <ellipse cx="30" cy="84" rx="19" ry="17" fill="#fff" stroke="#c8dcf2" stroke-width="1.5"/>
+      <ellipse cx="30" cy="58" rx="14.5" ry="14" fill="#fff" stroke="#c8dcf2" stroke-width="1.5"/>
+      <circle cx="30" cy="57" r="1.8" fill="#333"/><circle cx="30" cy="64" r="1.8" fill="#333"/><circle cx="30" cy="80" r="2" fill="#333"/><circle cx="30" cy="89" r="2" fill="#333"/>
+      <circle cx="30" cy="30" r="12" fill="#fff" stroke="#c8dcf2" stroke-width="1.5"/>
+      <circle cx="25.5" cy="27" r="1.8" fill="#222"/><circle cx="34.5" cy="27" r="1.8" fill="#222"/>
+      <path d="M30 30 L40 33 L30 35 Z" fill="#ff8a1f"/>
+      <path d="M24 36 Q30 40 36 36" fill="none" stroke="#333" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1.5 2.5"/>
+      <path d="M17 44 Q30 51 43 44 L43 48 Q30 55 17 48 Z" fill="#d63a4a"/>
+      <rect x="37" y="46" width="6" height="14" rx="2" fill="#d63a4a" transform="rotate(-8 40 46)"/>
+      <rect x="19" y="14" width="22" height="4" rx="1" fill="#222"/>
+      <rect x="22" y="2" width="16" height="13" rx="2" fill="#222"/><rect x="22" y="10" width="16" height="3" fill="#d63a4a"/>
+    </svg>`,
+  };
+  const normLogin = (s) => String(s || '').toLowerCase().replace(/^@/, '');
+
   const people = list.map((login, i) => {
     const h = hash(login);
     const coat = COATS[h % COATS.length];
@@ -3225,7 +3284,8 @@ async function playChristmas(pool, winnerLogin, winnerName) {
     const nick = document.createElement('div'); nick.className = 'xmas-nick';
     nick.textContent = state.users.get(login) || login;
     const fig = document.createElement('div'); fig.className = 'xmas-figure';
-    fig.innerHTML = personSvg(coat, hat, scarf, skin);
+    const spKey = [normLogin(login), normLogin(state.users.get(login))].find((k) => SPECIAL_SVG[k]);
+    fig.innerHTML = spKey ? SPECIAL_SVG[spKey]() : personSvg(coat, hat, scarf, skin);
     const sh = document.createElement('div'); sh.className = 'xmas-shadow';
     el.append(sh, nick, fig);
     container.appendChild(el);
