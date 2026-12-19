@@ -82,7 +82,8 @@ const els = {
   bombCounter: document.getElementById('bomb-counter'),
   bombInstruction: document.getElementById('bomb-instruction'),
   bombRulesModal: document.getElementById('bomb-rules-modal'),
-  bombRulesClose: document.getElementById('bomb-rules-close')
+  bombRulesClose: document.getElementById('bomb-rules-close'),
+  spinChristmas: document.getElementById('spin-christmas')
 };
 
 /* =========================================================
@@ -974,7 +975,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -1934,7 +1935,7 @@ async function startBombGame() {
   if (els.modalDepInput) els.modalDepInput.value = '';
   updateCommitButton();
   [els.spinRoulette, els.spinDrum, els.spinCase, els.spinCards, els.spinWheel, els.spinBingo,
-   els.spinHotPotato, els.spinLaser, els.spinZeus, els.spinElevator, els.spinSpotlight, els.spinClock, els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch]
+  els.spinHotPotato, els.spinLaser, els.spinZeus, els.spinElevator, els.spinSpotlight, els.spinClock, els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch, els.spinChristmas]
     .forEach(el => { if (el) el.hidden = true; });
   els.spinBomb.hidden = false;
   const winner = await playBomb();
@@ -2113,6 +2114,10 @@ async function showWinnerWithSpin(login) {
   else if (state.miniGame === 'claw') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playClaw([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'sledrace') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSledRace([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'pubg') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPubg([...new Set([...bp, login])], login, displayName); }
+  else if (state.miniGame === 'yolka') {
+  const bp = getActiveWinnerPool().filter((l) => l !== login);
+  await playChristmas([...new Set([...bp, login])], login, displayName);
+  }
   else if (state.miniGame === 'spotlight') {
     const bp = getActiveWinnerPool().filter((l) => l !== login);
     const res = await playSpotlight([...new Set([...bp, login])], login, displayName);
@@ -3116,6 +3121,105 @@ async function playSledRace(pool, winnerLogin, winnerName) {
   if (!alive()) return;
   await sleep(1600); if (!alive()) return;
   view.hidden = true;
+}
+
+/* =========================================================
+   ЁЛКА — хоровод вокруг ёлки
+   ========================================================= */
+async function playChristmas(pool, winnerLogin, winnerName) {
+  els.spinRoulette.hidden = true; els.spinDrum.hidden = true; els.spinCase.hidden = true;
+  els.spinCards.hidden = true; els.spinWheel.hidden = true; els.spinBingo.hidden = true;
+  els.spinHotPotato.hidden = true; els.spinLaser.hidden = true; els.spinZeus.hidden = true;
+  els.spinElevator.hidden = true; els.spinSpotlight.hidden = true; els.spinClock.hidden = true;
+  els.spinClaw.hidden = true; els.spinPubg.hidden = true; els.spinBomb.hidden = true;
+  els.spinDark.hidden = true; els.spinCatch.hidden = true;
+  els.spinChristmas.hidden = false;
+  await sleep(50);
+
+  return new Promise((resolve) => {
+    const container = document.getElementById('christmas-scene');
+    if (!container) { els.spinChristmas.hidden = true; resolve(); return; }
+    container.innerHTML = '';
+
+    // Пул: до 12 человек, победитель обязательно внутри
+    let xPool = [...new Set(pool)];
+    if (!xPool.includes(winnerLogin)) xPool.push(winnerLogin);
+    if (xPool.length > 12) {
+      const others = xPool.filter(l => l !== winnerLogin);
+      for (let i = others.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [others[i], others[j]] = [others[j], others[i]]; }
+      xPool = [winnerLogin, ...others.slice(0, 11)];
+    }
+    for (let i = xPool.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [xPool[i], xPool[j]] = [xPool[j], xPool[i]]; }
+
+    const N = xPool.length;
+    const winnerIdx = xPool.indexOf(winnerLogin);
+
+    // Ёлка в центре
+    const tree = document.createElement('div');
+    tree.className = 'christmas-tree';
+    tree.textContent = '🎄';
+    container.appendChild(tree);
+
+    const CX = 50, CY = 55, RADIUS = 30;
+
+    // Люди по кругу
+    const people = [];
+    xPool.forEach((login, i) => {
+      const name = state.users.get(login) || login;
+      const baseAngle = -90 + (i * 360) / N;   // старт: сверху, по часовой
+
+      const person = document.createElement('div');
+      person.className = 'christmas-person';
+      person.dataset.login = login;
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'christmas-name';
+      nameEl.textContent = name;
+      nameEl.title = name;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'christmas-avatar';
+      avatar.style.background = avatarGradient(login);
+      avatar.textContent = (name || '?').charAt(0).toUpperCase();
+
+      person.appendChild(nameEl);
+      person.appendChild(avatar);
+      container.appendChild(person);
+      people.push({ el: person, login, baseAngle });
+    });
+
+    function layout(rotation) {
+      for (const p of people) {
+        const rad = (p.baseAngle + rotation) * Math.PI / 180;
+        p.el.style.left = (CX + Math.cos(rad) * RADIUS) + '%';
+        p.el.style.top  = (CY + Math.sin(rad) * RADIUS) + '%';
+      }
+    }
+    layout(0);
+
+    const winner = people[winnerIdx];
+    // Хотим, чтобы победитель остановился сверху (-90°):
+    // baseAngle + R ≡ -90 (mod 360) → R = 360*5 − (baseAngle + 90)
+    const targetRotation = 360 * 5 - (winner.baseAngle + 90);
+
+    const DURATION = 6000;
+    const startTime = performance.now();
+
+    function tick(now) {
+      if (spinCancel) { resolve(); return; }
+      const t = Math.min((now - startTime) / DURATION, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      layout(targetRotation * eased);
+      if (t < 1) { requestAnimationFrame(tick); return; }
+
+      layout(targetRotation);
+      winner.el.classList.add('winner');
+      try { burstConfetti(container, container.clientWidth * CX / 100, container.clientHeight * CY / 100, 44); } catch (e) {}
+
+      setTimeout(() => { els.spinChristmas.hidden = true; resolve(); }, 2000);
+    }
+    requestAnimationFrame(tick);
+  });
 }
 
 /* === ПОЙМАЙ ОГОНЁК: огонёк бежит по кругу из ников, стример жмёт «СТОП», огонёк по инерции проезжает ещё немного === */
