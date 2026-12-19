@@ -15,7 +15,8 @@ const SITE_ICONS = { magicdrop: 'magic.jpg', ninjacase: 'ninja.jpg', zavod: 'zav
 const REASONS = [
   { id: 'no_answer',  icon: '⏱', label: 'Не успел ответить' },
   { id: 'rules',      icon: '📜', label: 'Не подходит по правилам' },
-  { id: 'suspicious', icon: '🕵️', label: 'Подозрительный аккаунт' }
+  { id: 'suspicious', icon: '🕵️', label: 'Подозрительный аккаунт' },
+  { id: 'cooldown', icon: '⏱', label: 'КД' }
 ];
 const REASON_LABEL = Object.fromEntries(REASONS.map((r) => [r.id, r.icon + ' ' + r.label]));
 

@@ -140,8 +140,7 @@ function saveChatState() {
       orderedParticipants: state.orderedParticipants,
       settings: {
         keyword: state.keyword,
-        leaveWord: state.leaveWord,
-        topModeEnabled: state.topModeEnabled
+        leaveWord: state.leaveWord
       }
     }));
   } catch (e) {}
@@ -165,7 +164,6 @@ function loadChatState() {
     if (data.settings) {
       if (typeof data.settings.keyword === 'string') state.keyword = data.settings.keyword;
       if (typeof data.settings.leaveWord === 'string') state.leaveWord = data.settings.leaveWord;
-      if (typeof data.settings.topModeEnabled === 'boolean') state.topModeEnabled = data.settings.topModeEnabled;
     }
   } catch (e) {}
 }
@@ -174,7 +172,10 @@ function restoreUIFromState() {
   // поля настроек
   if (els.keywordInput) els.keywordInput.value = state.keyword || '';
   if (els.leaveInput) els.leaveInput.value = state.leaveWord || '';
-  if (els.topModeToggle && els.topModeState) updateTopModeButton();
+  if (els.topModeToggle && els.topModeState) {
+    state.topModeEnabled = false;
+    updateTopModeButton();
+  }
 
   // активная мини-игра (кнопка в списке)
   document.querySelectorAll('.minigame-item').forEach((b) =>
