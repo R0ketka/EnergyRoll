@@ -570,8 +570,8 @@ main {
 .total-item:last-child { align-items: flex-end; }
 .total-item span:first-child { font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
 .total-value { font-size: 14px; font-weight: 900; }
-.payout-val { color: var(--accent-hover); }
-.dep-val { color: #34d399; }
+.payout-val { color: #34d399; }
+.dep-val { color: var(--accent-hover); }
 
 .modal { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
 .modal.active { display: flex; }
