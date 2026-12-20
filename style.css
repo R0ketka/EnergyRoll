@@ -2883,3 +2883,37 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
 .pop-item.winner .pop-nick { color: #2b1d00; background: linear-gradient(180deg, #ffe680, #ffb300); border-color: #fff3b0; box-shadow: 0 0 16px rgba(255,200,40,.9); font-size: 16px; }
 .pop-crown { position: absolute; top: -6%; left: 50%; transform: translateX(-50%); font-size: 40px; animation: popCrown .6s ease-in-out infinite alternate; }
 @keyframes popCrown { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(-10px); } }
+
+/* ==== СНЕЖНЫЙ БОЙ ==== */
+.modal-content.spinning:has(#spin-snowfight:not([hidden])) { max-width: min(1100px, 96vw); padding: 16px; }
+#spin-snowfight { max-width: none; }
+#snowfight-scene {
+  --fh: 100px; position: relative; width: min(94vw, 1040px); height: min(70vh, 520px); margin: 0 auto; overflow: hidden;
+  border-radius: 18px; border: 1px solid rgba(255,255,255,.08);
+  background: linear-gradient(180deg, #08112b 0%, #17306a 45%, #7fa0d6 56%, #e8f0fc 57%, #d3e2f7 100%);
+}
+.sf-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 44%; background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.9), rgba(220,233,250,0) 70%); pointer-events: none; }
+.sf-title { position: absolute; top: 12px; left: 0; right: 0; text-align: center; color: #fff; font: 800 22px/1.2 system-ui, sans-serif; text-shadow: 0 2px 8px rgba(0,0,0,.6); z-index: 9500; }
+.sf-person { position: absolute; width: calc(var(--fh) * .58); display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); transition: left .9s ease, top .9s ease, opacity .5s; pointer-events: none; }
+#snowfight-scene { --fh: clamp(60px, 15vh, 100px); }
+.sf-nick { max-width: 120px; margin-bottom: 3px; padding: 2px 8px; font: 700 13px/1.25 system-ui, sans-serif; color: #fff; background: rgba(8,14,32,.75); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-figure { width: calc(var(--fh) * .58); height: var(--fh); transform-origin: 50% 100%; }
+.sf-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.sf-arm-l { transform-origin: 12px 44px; transform: rotate(25deg); }
+.sf-arm-r { transform-origin: 48px 44px; transform: rotate(-25deg); }
+.sf-person.face-r.throw .sf-arm-r { animation: sfThrowR .45s ease-in-out; }
+.sf-person:not(.face-r).throw .sf-arm-l { animation: sfThrowL .45s ease-in-out; }
+@keyframes sfThrowR { 0% { transform: rotate(-25deg); } 35% { transform: rotate(-170deg); } 100% { transform: rotate(-25deg); } }
+@keyframes sfThrowL { 0% { transform: rotate(25deg); } 35% { transform: rotate(170deg); } 100% { transform: rotate(25deg); } }
+.sf-person.dodge .sf-figure { animation: sfDodge .5s ease-in-out; }
+@keyframes sfDodge { 0%,100% { transform: translateY(0) scaleY(1); } 40% { transform: translateY(8px) scaleY(.82) rotate(calc(var(--dir) * -8deg)); } }
+.sf-person.hit .sf-figure { animation: sfHit .7s ease-in forwards; }
+@keyframes sfHit { 0% { transform: rotate(0); } 25% { transform: translateX(calc(var(--dir) * 10px)) rotate(calc(var(--dir) * -12deg)); } 100% { transform: translateX(calc(var(--dir) * 24px)) rotate(calc(var(--dir) * -88deg)); } }
+.sf-person.hit .sf-nick { opacity: .5; }
+.sf-person.gone { opacity: 0; }
+.sf-ball { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cfe0f5); box-shadow: 0 0 6px rgba(255,255,255,.8); z-index: 9400; pointer-events: none; }
+.sf-puff { position: absolute; font-size: 30px; transform: translate(-50%, -50%); animation: sfPuff .7s ease-out forwards; z-index: 9400; pointer-events: none; }
+@keyframes sfPuff { 0% { opacity: 1; transform: translate(-50%,-50%) scale(.5); } 100% { opacity: 0; transform: translate(-50%,-80%) scale(1.7); } }
+.sf-person.winner .sf-figure { animation: xmasWinnerJump .55s ease-in-out infinite alternate; }
+.sf-person.winner .sf-arm-l { transform: rotate(150deg); } .sf-person.winner .sf-arm-r { transform: rotate(-150deg); }
+.sf-person.winner .sf-nick { color: #2b1d00; background: linear-gradient(180deg, #ffe680, #ffb300); border-color: #fff3b0; box-shadow: 0 0 16px rgba(255,200,40,.9); font-size: 16px; }

@@ -975,7 +975,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers', 'snowfight'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -2114,6 +2114,7 @@ async function showWinnerWithSpin(login) {
   else if (state.miniGame === 'claw') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playClaw([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'sledrace') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSledRace([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'pubg') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPubg([...new Set([...bp, login])], login, displayName); }
+  else if (state.miniGame === 'snowfight') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSnowFight([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'poppers') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPoppers([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'yolka') {
   const bp = getActiveWinnerPool().filter((l) => l !== login);
@@ -3506,6 +3507,162 @@ async function playPoppers(pool, winnerLogin, winnerName) {
   view.hidden = true;
 }
 
+/* =========================================================
+   СНЕЖНЫЙ БОЙ — две команды кидаются снежками, в кого попали — выбывает, последний побеждает
+   ========================================================= */
+let snowfightRunId = 0;
+async function playSnowFight(pool, winnerLogin, winnerName) {
+  const runId = ++snowfightRunId;
+  const alive = () => runId === snowfightRunId && !spinCancel;
+  const wait = async (ms) => { await sleep(ms); return alive(); };
+  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
+  const view = document.getElementById('spin-snowfight'), scene = document.getElementById('snowfight-scene');
+  if (!view || !scene) return;
+  view.hidden = false; scene.innerHTML = '';
+  if (!await wait(50)) return;
+
+  let list = [...new Set(pool)];
+  if (!list.includes(winnerLogin)) list.push(winnerLogin);
+  if (list.length > 12) {
+    const others = list.filter((l) => l !== winnerLogin);
+    for (let i = others.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [others[i], others[j]] = [others[j], others[i]]; }
+    list = [winnerLogin, ...others.slice(0, 11)];
+  }
+  for (let i = list.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+
+  const snow = document.createElement('div'); snow.className = 'xmas-snow';
+  for (let i = 0; i < 26; i++) {
+    const sp = document.createElement('span'); sp.textContent = '❄';
+    sp.style.left = secureRandomInt(100) + '%'; sp.style.fontSize = (8 + secureRandomInt(10)) + 'px';
+    sp.style.animationDuration = (5 + secureRandomInt(60) / 10) + 's'; sp.style.animationDelay = (-secureRandomInt(80) / 10) + 's';
+    snow.appendChild(sp);
+  }
+  const ground = document.createElement('div'); ground.className = 'sf-ground';
+  const title = document.createElement('div'); title.className = 'sf-title'; title.textContent = '☃️ Снежный бой!';
+  scene.append(ground, title, snow);
+
+  const COATS = ['#d63a4a', '#2f7de1', '#e0892b', '#8a4fd6', '#1fa37a', '#d6479c', '#3aa7c9', '#c9b21f'];
+  const HATS = ['#ffffff', '#ffd34e', '#ff6b6b', '#5ac8fa', '#a8e063'];
+  const SKINS = ['#ffd9b8', '#f2bf92', '#d9a073', '#b97c52'];
+  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const svgOf = (coat, hat, scarf, skin) => `
+    <svg viewBox="0 0 60 104" class="sf-svg">
+      <rect x="19" y="66" width="10" height="28" rx="4" fill="#2b3550"/><rect x="16" y="90" width="15" height="10" rx="5" fill="#3a2a22"/>
+      <rect x="31" y="66" width="10" height="28" rx="4" fill="#2b3550"/><rect x="29" y="90" width="15" height="10" rx="5" fill="#3a2a22"/>
+      <g class="sf-arm sf-arm-l"><rect x="7" y="41" width="9" height="27" rx="4.5" fill="${coat}"/><circle cx="11.5" cy="70" r="5" fill="#f4f4f4"/></g>
+      <g class="sf-arm sf-arm-r"><rect x="44" y="41" width="9" height="27" rx="4.5" fill="${coat}"/><circle cx="48.5" cy="70" r="5" fill="#f4f4f4"/></g>
+      <rect x="13" y="38" width="34" height="34" rx="11" fill="${coat}"/>
+      <rect x="13" y="58" width="34" height="4" fill="rgba(0,0,0,.28)"/>
+      <rect x="17" y="35" width="26" height="8" rx="4" fill="${scarf}"/>
+      <circle cx="30" cy="25" r="13" fill="${skin}"/>
+      <circle cx="25.5" cy="25" r="1.7" fill="#2a2a2a"/><circle cx="34.5" cy="25" r="1.7" fill="#2a2a2a"/>
+      <circle cx="22.5" cy="29.5" r="2.4" fill="rgba(255,90,90,.35)"/><circle cx="37.5" cy="29.5" r="2.4" fill="rgba(255,90,90,.35)"/>
+      <path d="M25.5 30 Q30 34.5 34.5 30" fill="none" stroke="#7a3b2e" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M16.5 22 Q17 6 30 6 Q43 6 43.5 22 Z" fill="${coat}"/>
+      <rect x="16" y="18" width="28" height="7" rx="3.5" fill="${hat}"/><circle cx="30" cy="5.5" r="4.2" fill="${hat}"/>
+    </svg>`;
+
+  const people = list.map((login, i) => {
+    const h = hash(login);
+    const coat = COATS[h % COATS.length], hat = HATS[(h >>> 4) % HATS.length];
+    const sc = COATS[(h >>> 8) % COATS.length], scarf = sc === coat ? '#ffffff' : sc, skin = SKINS[(h >>> 12) % SKINS.length];
+    const el = document.createElement('div'); el.className = 'sf-person';
+    el.innerHTML = `<div class="sf-nick"></div><div class="sf-figure">${svgOf(coat, hat, scarf, skin)}</div>`;
+    el.querySelector('.sf-nick').textContent = state.users.get(login) || login;
+    scene.appendChild(el);
+    return { login, el, side: i % 2 ? 'R' : 'L', out: false, doomed: false };
+  });
+  const winnerP = people.find((p) => p.login === winnerLogin);
+  // стороны: случайно, но примерно поровну
+  { const flip = secureRandomInt(2) === 1; people.forEach((p) => { if (flip) p.side = p.side === 'L' ? 'R' : 'L'; }); }
+  people.forEach((p) => { p.el.style.setProperty('--dir', p.side === 'L' ? -1 : 1); });
+
+  const layout = () => {
+    ['L', 'R'].forEach((side) => {
+      const arr = people.filter((p) => p.side === side && !p.out);
+      const n = arr.length, cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols);
+      arr.forEach((p, i) => {
+        const col = i % cols, row = Math.floor(i / cols);
+        const y = (rows > 1 ? 62 + row * (28 / (rows - 1)) : 82) + col * 7;
+        const x = side === 'L' ? 8 + col * 14 : 92 - col * 14;
+        p.el.style.left = x + '%'; p.el.style.top = y + '%'; p.el.style.zIndex = Math.round(y * 10);
+        p.el.style.setProperty('--dir', side === 'L' ? -1 : 1);
+        p.el.classList.toggle('face-r', side === 'L');
+      });
+    });
+  };
+  layout();
+  if (!await wait(900)) return;
+
+  const rectIn = (el) => { const a = el.getBoundingClientRect(), b = scene.getBoundingClientRect(); return { x: a.left - b.left + a.width / 2, top: a.top - b.top, h: a.height, bottom: a.bottom - b.top }; };
+  const pending = [];
+  let hits = 0;
+
+  const throwBall = (att, tgt, hit) => {
+    const a = rectIn(att.el), t = rectIn(tgt.el);
+    const dir = att.side === 'L' ? 1 : -1;
+    att.el.classList.remove('throw'); void att.el.offsetWidth; att.el.classList.add('throw');
+    const ball = document.createElement('div'); ball.className = 'sf-ball'; scene.appendChild(ball);
+    const sx = a.x + dir * 16, sy = a.top + a.h * 0.55;
+    const ex = hit ? t.x : t.x + dir * 190, ey = hit ? t.top + t.h * 0.6 : t.bottom - 6;
+    const dur = 620 + Math.abs(ex - sx) * 0.25, arcH = 60 + Math.abs(ex - sx) * 0.12;
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      const step = () => {
+        if (!alive()) { ball.remove(); resolve(); return; }
+        const u = Math.min(1, (performance.now() - t0) / dur);
+        const x = sx + (ex - sx) * u, y = sy + (ey - sy) * u - Math.sin(u * Math.PI) * arcH;
+        ball.style.transform = `translate(${x}px,${y}px)`;
+        if (u < 1) { requestAnimationFrame(step); return; }
+        ball.remove();
+        const puff = document.createElement('div'); puff.className = 'sf-puff'; puff.textContent = hit ? '💥' : '❄️';
+        puff.style.left = ex + 'px'; puff.style.top = ey + 'px'; scene.appendChild(puff); setTimeout(() => puff.remove(), 700);
+        if (hit) {
+          tgt.out = true; tgt.el.classList.add('hit');
+          setTimeout(() => { tgt.el.classList.add('gone'); if (alive()) layout(); }, 750);
+        } else {
+          tgt.el.classList.remove('dodge'); void tgt.el.offsetWidth; tgt.el.classList.add('dodge');
+        }
+        resolve();
+      };
+      requestAnimationFrame(step);
+    });
+  };
+
+  while (alive()) {
+    const free = people.filter((p) => !p.out && !p.doomed);
+    if (free.length <= 1) break;
+    const L = free.filter((p) => p.side === 'L'), R = free.filter((p) => p.side === 'R');
+    if (!L.length || !R.length) {
+      // одна команда осталась без бойцов — часть оставшихся перебегает на другую сторону
+      const big = L.length ? L : R, toSide = L.length ? 'R' : 'L';
+      const movers = big.filter((p) => p !== winnerP).slice(0, Math.max(1, Math.floor(big.length / 2)));
+      movers.forEach((p) => { p.side = toSide; });
+      layout();
+      if (!await wait(1100)) return;
+      continue;
+    }
+    const attSide = secureRandomInt(2) ? L : R, defSide = attSide === L ? R : L;
+    const att = attSide[secureRandomInt(attSide.length)], tgt = defSide[secureRandomInt(defSide.length)];
+    const hit = tgt !== winnerP && secureRandomInt(100) < 78;
+    if (hit) { tgt.doomed = true; hits++; }
+    pending.push(throwBall(att, tgt, hit));
+    if (!await wait(Math.max(380, 780 - hits * 35))) return;
+  }
+  await Promise.all(pending);
+  if (!alive()) return;
+  if (!await wait(900)) return;
+
+  // победитель остаётся один
+  winnerP.side = 'L'; winnerP.el.classList.add('winner');
+  winnerP.el.style.left = '50%'; winnerP.el.style.top = '84%'; winnerP.el.style.zIndex = 9000;
+  title.textContent = '🏆 Победитель!';
+  if (!await wait(900)) return;
+  try { const r = rectIn(winnerP.el); burstConfetti(scene, r.x, r.top + r.h * 0.4, 60); } catch (e) {}
+  if (!await wait(2400)) return;
+  view.hidden = true;
+}
+
 /* === ПОЙМАЙ ОГОНЁК: огонёк бежит по кругу из ников, стример жмёт «СТОП», огонёк по инерции проезжает ещё немного === */
 let catchRunId = 0;   // номер запуска: закрыли игру и запустили заново — старый запуск сам останавливается
 async function playCatchLight(pool) {
@@ -3757,6 +3914,7 @@ function closeWinnerModal() {
   document.getElementById('spin-santa').hidden = true;
   document.getElementById('spin-snow').hidden = true;
   { const pv = document.getElementById('spin-poppers'); if (pv) pv.hidden = true; }
+  { const fv = document.getElementById('spin-snowfight'); if (fv) fv.hidden = true; }
   { const sv = document.getElementById('spin-sled'); if (sv) sv.hidden = true; }
   [els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch, els.spinChristmas].forEach((el) => { if (el) el.hidden = true; });
   els.modalPayoutInput.value = ''; clearWinnerTimer(); state.currentWinner = null;
