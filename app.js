@@ -975,7 +975,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -2114,6 +2114,7 @@ async function showWinnerWithSpin(login) {
   else if (state.miniGame === 'claw') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playClaw([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'sledrace') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSledRace([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'pubg') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPubg([...new Set([...bp, login])], login, displayName); }
+  else if (state.miniGame === 'poppers') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPoppers([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'yolka') {
   const bp = getActiveWinnerPool().filter((l) => l !== login);
   await playChristmas([...new Set([...bp, login])], login, displayName);
@@ -3415,6 +3416,96 @@ async function playChristmas(pool, winnerLogin, winnerName) {
   els.spinChristmas.hidden = true;
 }
 
+/* =========================================================
+   ХЛОПУШКИ — хлопушки с никами хлопают по очереди, последняя уцелевшая — победитель
+   ========================================================= */
+let poppersRunId = 0;
+async function playPoppers(pool, winnerLogin, winnerName) {
+  const runId = ++poppersRunId;
+  const alive = () => runId === poppersRunId && !spinCancel;
+  const wait = async (ms) => { await sleep(ms); return alive(); };
+  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
+  const view = document.getElementById('spin-poppers'), scene = document.getElementById('poppers-scene');
+  if (!view || !scene) return;
+  view.hidden = false; scene.innerHTML = '';
+  if (!await wait(50)) return;
+
+  let list = [...new Set(pool)];
+  if (!list.includes(winnerLogin)) list.push(winnerLogin);
+  if (list.length > 10) {
+    const others = list.filter((l) => l !== winnerLogin);
+    for (let i = others.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [others[i], others[j]] = [others[j], others[i]]; }
+    list = [winnerLogin, ...others.slice(0, 9)];
+  }
+  for (let i = list.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+
+  const COLORS = [['#d63a4a', '#ffd34e'], ['#2f7de1', '#ffffff'], ['#1fa37a', '#ffd34e'], ['#8a4fd6', '#ffffff'], ['#e0892b', '#ffffff'], ['#d6479c', '#ffd34e']];
+  const title = document.createElement('div'); title.className = 'pop-title'; title.textContent = '🎉 Кто останется последним?';
+  const row = document.createElement('div'); row.className = 'pop-row';
+  scene.append(title, row);
+  const items = list.map((login, i) => {
+    const [c1, c2] = COLORS[i % COLORS.length];
+    const el = document.createElement('div'); el.className = 'pop-item';
+    el.innerHTML = `
+      <div class="pop-cracker">
+        <svg viewBox="0 0 60 130" class="pop-svg">
+          <path d="M30 2 L22 22 L38 22 Z" fill="${c2}"/>
+          <path d="M12 18 L48 18 L44 28 L16 28 Z" fill="${c2}" opacity=".85"/>
+          <rect x="14" y="26" width="32" height="70" rx="6" fill="${c1}"/>
+          <rect x="14" y="40" width="32" height="8" fill="${c2}"/><rect x="14" y="74" width="32" height="8" fill="${c2}"/>
+          <circle cx="30" cy="61" r="5" fill="${c2}"/>
+          <path d="M16 94 L44 94 L52 114 L8 114 Z" fill="${c2}"/>
+          <path d="M8 114 L12 126 M16 114 L18 128 M24 114 L24 126 M32 114 L33 128 M40 114 L39 126 M48 114 L46 128 M52 114 L55 124" stroke="${c1}" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="22" y="30" width="5" height="60" rx="2.5" fill="rgba(255,255,255,.28)"/>
+        </svg>
+      </div>
+      <div class="pop-nick"></div>`;
+    el.querySelector('.pop-nick').textContent = state.users.get(login) || login;
+    row.appendChild(el);
+    return { login, el };
+  });
+  const winnerItem = items.find((it) => it.login === winnerLogin);
+
+  const centerOf = (el) => {
+    const a = el.getBoundingClientRect(), b = scene.getBoundingClientRect();
+    return [a.left - b.left + a.width / 2, a.top - b.top + a.height * 0.45];
+  };
+  const bang = async (it, count) => {
+    it.el.classList.remove('shake'); void it.el.offsetWidth;
+    it.el.classList.add('boom');
+    const [x, y] = centerOf(it.el);
+    try { burstConfetti(scene, x, y, count); } catch (e) {}
+  };
+
+  if (!await wait(900)) return;
+
+  // выбывают все, кроме победителя, в случайном порядке
+  const order = items.filter((it) => it !== winnerItem);
+  for (let i = order.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  for (let k = 0; k < order.length; k++) {
+    const it = order[k];
+    it.el.classList.add('shake');
+    if (!await wait(Math.max(450, 900 - k * 60))) return;
+    await bang(it, 26);
+    if (!await wait(Math.max(350, 700 - k * 40))) return;
+  }
+
+  // финал: остаётся одна хлопушка — напряжение и главный хлопок
+  winnerItem.el.classList.add('final');
+  if (!await wait(900)) return;
+  winnerItem.el.classList.add('shake');
+  if (!await wait(1500)) return;
+  await bang(winnerItem, 70);
+  winnerItem.el.classList.add('winner');
+  const crown = document.createElement('div'); crown.className = 'pop-crown'; crown.textContent = '🏆';
+  winnerItem.el.appendChild(crown);
+  title.textContent = '🎊 Победитель!';
+  if (!await wait(350)) return;
+  try { const [x, y] = centerOf(winnerItem.el); burstConfetti(scene, x, y, 60); } catch (e) {}
+  if (!await wait(2300)) return;
+  view.hidden = true;
+}
+
 /* === ПОЙМАЙ ОГОНЁК: огонёк бежит по кругу из ников, стример жмёт «СТОП», огонёк по инерции проезжает ещё немного === */
 let catchRunId = 0;   // номер запуска: закрыли игру и запустили заново — старый запуск сам останавливается
 async function playCatchLight(pool) {
@@ -3665,6 +3756,7 @@ function closeWinnerModal() {
   els.spinRoulette.hidden = true; els.spinDrum.hidden = true; els.spinCase.hidden = true; els.spinCards.hidden = true; els.spinWheel.hidden = true; els.spinBingo.hidden = true; els.spinHotPotato.hidden = true; els.spinLaser.hidden = true; els.spinZeus.hidden = true; els.spinElevator.hidden = true; els.spinSpotlight.hidden = true; els.spinClock.hidden = true; els.spinBomb.hidden = true;
   document.getElementById('spin-santa').hidden = true;
   document.getElementById('spin-snow').hidden = true;
+  { const pv = document.getElementById('spin-poppers'); if (pv) pv.hidden = true; }
   { const sv = document.getElementById('spin-sled'); if (sv) sv.hidden = true; }
   [els.spinClaw, els.spinPubg, els.spinDark, els.spinCatch, els.spinChristmas].forEach((el) => { if (el) el.hidden = true; });
   els.modalPayoutInput.value = ''; clearWinnerTimer(); state.currentWinner = null;

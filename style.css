@@ -2853,3 +2853,33 @@ path.clock-sector:nth-of-type(even) { fill: rgba(230,56,88,0.28); stroke: rgba(2
   text-shadow: none;
 }
 @keyframes xmasWinnerJump { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+
+/* ==== ХЛОПУШКИ ==== */
+.modal-content.spinning:has(#spin-poppers:not([hidden])) { max-width: min(1100px, 96vw); padding: 16px; }
+#spin-poppers { max-width: none; }
+#poppers-scene {
+  position: relative; width: min(94vw, 1040px); height: min(66vh, 480px); margin: 0 auto; overflow: hidden;
+  border-radius: 18px; border: 1px solid rgba(255,255,255,.08);
+  background: radial-gradient(ellipse at 50% 0%, #3a1c52 0%, #1a0f33 55%, #0b0718 100%);
+}
+.pop-title { position: absolute; top: 14px; left: 0; right: 0; text-align: center; color: #ffe9a8; font: 800 22px/1.2 system-ui, sans-serif; text-shadow: 0 2px 8px rgba(0,0,0,.6); z-index: 5; }
+.pop-row { position: absolute; left: 3%; right: 3%; bottom: 16%; display: flex; justify-content: center; align-items: flex-end; gap: clamp(4px, 1.2vw, 16px); }
+.pop-item { position: relative; display: flex; flex-direction: column; align-items: center; width: clamp(54px, 9vw, 96px); transition: transform .4s, opacity .5s, filter .5s; }
+.pop-cracker { width: 100%; transform-origin: 50% 90%; transform: rotate(-12deg); }
+.pop-item:nth-child(even) .pop-cracker { transform: rotate(12deg); }
+.pop-svg { width: 100%; display: block; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); }
+.pop-nick { margin-top: 8px; max-width: 120px; padding: 2px 9px; font: 700 14px/1.25 system-ui, sans-serif; color: #fff; background: rgba(8,14,32,.75); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop-item.shake .pop-cracker { animation: popShake .12s linear infinite; }
+@keyframes popShake { 0% { transform: rotate(-12deg) translateX(-3px); } 50% { transform: rotate(10deg) translateX(3px); } 100% { transform: rotate(-12deg) translateX(-3px); } }
+.pop-item.boom { opacity: .28; filter: grayscale(1); }
+.pop-item.boom .pop-cracker { animation: popBoom .35s ease-out forwards; }
+.pop-item.boom::after { content: '💥'; position: absolute; top: 8%; left: 50%; transform: translateX(-50%); font-size: 34px; animation: popFlash .7s ease-out forwards; }
+@keyframes popBoom { 0% { transform: scale(1.35) rotate(0); } 100% { transform: scale(.85) rotate(40deg); } }
+@keyframes popFlash { 0% { opacity: 1; transform: translateX(-50%) scale(.4); } 100% { opacity: 0; transform: translateX(-50%) scale(1.8); } }
+.pop-item.final { transform: scale(1.2); }
+.pop-item.winner { opacity: 1; filter: none; transform: scale(1.5); z-index: 6; }
+.pop-item.winner .pop-cracker { animation: none; transform: rotate(0); opacity: .55; }
+.pop-item.winner::after { content: none; }
+.pop-item.winner .pop-nick { color: #2b1d00; background: linear-gradient(180deg, #ffe680, #ffb300); border-color: #fff3b0; box-shadow: 0 0 16px rgba(255,200,40,.9); font-size: 16px; }
+.pop-crown { position: absolute; top: -6%; left: 50%; transform: translateX(-50%); font-size: 40px; animation: popCrown .6s ease-in-out infinite alternate; }
+@keyframes popCrown { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(-10px); } }
