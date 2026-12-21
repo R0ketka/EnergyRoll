@@ -853,7 +853,7 @@ function connectChatAnonymously(channelName) {
   ws.onclose = () => {
     if (state.ws === ws) {
       reconnectAttempts++;
-      if (reconnectAttempts > 5) { setStatus('Ошибка подключения', 'off'); addSystemMessage('❌ Twitch отклоняет подключение.'); return; }
+      if (reconnectAttempts > 5) { setStatus('Ошибка подключения', 'off'); addSystemMessage('❌ Twitch отклоняет подключение.'); els.connectBtn.disabled = false; els.disconnectBtn.disabled = true; return; }
       setStatus('Переподключение (' + reconnectAttempts + '/5)...', 'wait');
       setTimeout(() => { if (state.ws === ws) connectChatAnonymously(channel); }, 3000);
     }
@@ -915,6 +915,23 @@ function addMessage(login, displayName, text) {
   renderChatMessage(login, displayName, text);
   scheduleTopChattersRender(); schedulePickWinnerUpdate(); scheduleChatSave();
 }
+// Подсвечивает в списке участников тех, кто в победителях «за баллы»
+function refreshPointsHighlight() {
+  if (!els.participantsList) return;
+  const names = new Set();
+  [state.allWinnersForFilter, state.winnersHistory, state.currentStreamWinners].forEach((arr) => {
+    (arr || []).forEach((w) => { if (w && w.forPoints && w.name) names.add(String(w.name).toLowerCase().trim()); });
+  });
+  els.participantsList.querySelectorAll('.participant-item').forEach((item) => {
+    const login = (item.dataset.login || '').toLowerCase();
+    const nameEl = item.querySelector('.participant-name');
+    const dn = nameEl ? nameEl.textContent.toLowerCase().trim() : '';
+    const on = names.has(login) || names.has(dn);
+    item.classList.toggle('participant-points', on);
+    if (on) item.title = 'Выиграл за баллы';
+    else if (item.title === 'Выиграл за баллы') item.removeAttribute('title');
+  });
+}
 function renderParticipant(login, displayName, isNew = false) {
   const empty = els.participantsList.querySelector('.empty'); if (empty) empty.remove();
   const el = document.createElement('div'); el.className = 'participant-item' + (isNew ? ' participant-new' : ''); el.dataset.login = login;
@@ -924,6 +941,7 @@ function renderParticipant(login, displayName, isNew = false) {
   el.appendChild(avatar); el.appendChild(name); el.appendChild(excludeBtn); if (state.excludedUsers.has(login)) el.classList.add('participant-excluded');
   els.participantsList.prepend(el); els.participantsList.scrollTo({ top: 0, behavior: 'smooth' });
   if (els.participantsSearch && els.participantsSearch.value.trim()) applyParticipantFilter();
+  refreshPointsHighlight();
 }
 // Убирает человека из участников. Вернуться можно, снова написав ключевое слово
 function removeParticipant(login) {
@@ -3977,6 +3995,7 @@ function createAddWinnerForm() {
   return form;
 }
 function renderWinnersHistory() {
+  refreshPointsHighlight();
   if (els.clearStreamWinnersBtn) els.clearStreamWinnersBtn.style.display = (state.winnersTab === 'stream') ? 'inline-flex' : 'none';
   els.tabStream.classList.toggle('active', state.winnersTab === 'stream'); els.tabAll.classList.toggle('active', state.winnersTab === 'all');
   const list = state.winnersTab === 'stream' ? state.currentStreamWinners : state.winnersHistory;
