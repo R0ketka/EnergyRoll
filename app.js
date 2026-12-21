@@ -2,7 +2,7 @@ const API_BASE = 'https://energyroll-api.onrender.com/api';
 
 const state = {
   userLogin: null, ws: null, keyword: '', leaveWord: '-',
-  collectedUsers: new Set(), orderedParticipants: [], excludedUsers: new Set(),
+  collectedUsers: new Set(), orderedParticipants: [], excludedUsers: new Set(), pointsUsers: new Set(),
   users: new Map(), messages: new Map(), 
   currentWinner: null, 
   winnersHistory: [], currentStreamWinners: [], winnersTab: 'stream',      
@@ -138,6 +138,7 @@ function saveChatState() {
       currentStreamWinners: state.currentStreamWinners,
       excludedUsers: Array.from(state.excludedUsers),
       collectedUsers: Array.from(state.collectedUsers),
+      pointsUsers: Array.from(state.pointsUsers),
       orderedParticipants: state.orderedParticipants,
       settings: {
         keyword: state.keyword,
@@ -159,6 +160,7 @@ function loadChatState() {
     }
     if (data.excludedUsers) state.excludedUsers = new Set(data.excludedUsers);
     if (Array.isArray(data.collectedUsers)) state.collectedUsers = new Set(data.collectedUsers);
+    if (Array.isArray(data.pointsUsers)) state.pointsUsers = new Set(data.pointsUsers);
     if (Array.isArray(data.orderedParticipants)) {
       state.orderedParticipants = data.orderedParticipants.filter(l => state.collectedUsers.has(l));
     }
@@ -813,7 +815,12 @@ function addParticipantByLogin() {
   const raw = els.addParticipantInput.value.trim(); if (!raw) return;
   const displayName = raw.replace(/^@/, '').trim(); if (!displayName) return;
   const login = displayName.toLowerCase().replace(/\s+/g, '');
-  if (state.collectedUsers.has(login)) { addSystemMessage('⚠ ' + displayName + ' уже в списке.'); els.addParticipantInput.value = ''; return; }
+  if (state.collectedUsers.has(login)) {
+    if (state.pointsUsers.has(login)) addSystemMessage('⚠ ' + displayName + ' уже в списке.');
+    else { state.pointsUsers.add(login); refreshPointsHighlight(); scheduleChatSave(); addSystemMessage('⭐ ' + displayName + ' уже в списке — отмечен «за баллы».'); }
+    els.addParticipantInput.value = ''; return;
+  }
+  state.pointsUsers.add(login);
   state.collectedUsers.add(login); state.orderedParticipants.push(login);
   if (!state.users.has(login)) state.users.set(login, displayName);
   if (!state.messages.has(login)) state.messages.set(login, []);
@@ -831,6 +838,7 @@ function connectChatAnonymously(channelName) {
     state.currentStreamWinners = []; state.winnersHistory = []; state.userLogin = channel;
     state.excludedUsers.clear();
     state.collectedUsers = new Set();
+    state.pointsUsers = new Set();
     state.orderedParticipants = [];
     state.keyword = '';
     state.leaveWord = '-';
@@ -915,7 +923,7 @@ function addMessage(login, displayName, text) {
   renderChatMessage(login, displayName, text);
   scheduleTopChattersRender(); schedulePickWinnerUpdate(); scheduleChatSave();
 }
-// Подсвечивает в списке участников тех, кто в победителях «за баллы»
+// Подсвечивает участников «за баллы»: добавленных вручную по нику и победителей с отметкой «за баллы»
 function refreshPointsHighlight() {
   if (!els.participantsList) return;
   const names = new Set();
@@ -926,10 +934,10 @@ function refreshPointsHighlight() {
     const login = (item.dataset.login || '').toLowerCase();
     const nameEl = item.querySelector('.participant-name');
     const dn = nameEl ? nameEl.textContent.toLowerCase().trim() : '';
-    const on = names.has(login) || names.has(dn);
+    const on = state.pointsUsers.has(login) || names.has(login) || names.has(dn);
     item.classList.toggle('participant-points', on);
-    if (on) item.title = 'Выиграл за баллы';
-    else if (item.title === 'Выиграл за баллы') item.removeAttribute('title');
+    if (on) item.title = 'За баллы';
+    else if (item.title === 'За баллы') item.removeAttribute('title');
   });
 }
 function renderParticipant(login, displayName, isNew = false) {
@@ -946,7 +954,7 @@ function renderParticipant(login, displayName, isNew = false) {
 // Убирает человека из участников. Вернуться можно, снова написав ключевое слово
 function removeParticipant(login) {
   if (!state.collectedUsers.has(login)) return;
-  state.collectedUsers.delete(login);
+  state.collectedUsers.delete(login); state.pointsUsers.delete(login);
   state.orderedParticipants = state.orderedParticipants.filter((l) => l !== login);
   for (const it of els.participantsList.querySelectorAll('.participant-item')) if (it.dataset.login === login) it.remove();
   if (state.collectedUsers.size === 0) els.participantsList.innerHTML = '<div class="empty">Напишите ключевое слово в чат, чтобы участвовать</div>';
@@ -4150,7 +4158,7 @@ els.settingsModal.querySelector('.modal-backdrop').addEventListener('click', clo
 els.disconnectBtn.addEventListener('click', disconnectChat);
 els.clearChatBtn.addEventListener('click', clearChat);
 els.clearCollect.addEventListener('click', () => {
-  state.collectedUsers.clear(); state.orderedParticipants = []; state.excludedUsers.clear(); state.currentWinner = null;
+  state.collectedUsers.clear(); state.pointsUsers.clear(); state.orderedParticipants = []; state.excludedUsers.clear(); state.currentWinner = null;
   updateParticipantCount(); updatePickWinnerButton(); renderTopChatters(); saveChatState();
   els.participantsList.innerHTML = '<div class="empty">Напишите ключевое слово в чат, чтобы участвовать</div>';
   addSystemMessage('🗑 Список участников очищен.');
