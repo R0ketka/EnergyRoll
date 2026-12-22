@@ -10,13 +10,14 @@
 'use strict';
 
 const API = 'https://energyroll-api.onrender.com/api';
-const SITE_NAMES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Drop', downgrader: 'Downgrader', cshappy: 'CS Happy' , skinsarena: 'Skins Arena' };
-const SITE_ICONS = { magicdrop: 'magic.jpg', ninjacase: 'ninja.jpg', zavod: 'zavod.jpg', downgrader: 'downgrader.jpg', cshappy: 'cshappy.jpg' , skinsarena: 'skinsarena.jpg' };
+const SITE_NAMES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Drop', downgrader: 'Downgrader', cshappy: 'CS Happy' , skinsarena: 'Skins Arena' , onecase: 'One Case', beecase: 'Bee Case' };
+const SITE_ICONS = { magicdrop: 'magic.jpg', ninjacase: 'ninja.jpg', zavod: 'zavod.jpg', downgrader: 'downgrader.jpg', cshappy: 'cshappy.jpg' , skinsarena: 'skinsarena.jpg' , onecase: 'onecase.jpg', beecase: 'beecase.jpg' };
 const REASONS = [
   { id: 'no_answer',  icon: '⏱', label: 'Не успел ответить' },
   { id: 'rules',      icon: '📜', label: 'Не подходит по правилам' },
   { id: 'suspicious', icon: '🕵️', label: 'Подозрительный аккаунт' },
-  { id: 'cooldown', icon: '⏱', label: 'КД' }
+  { id: 'cooldown', icon: '⏱', label: 'КД' },
+  { id: 'custom', icon: '✏️', label: 'Своя причина' }
 ];
 const REASON_LABEL = Object.fromEntries(REASONS.map((r) => [r.id, r.icon + ' ' + r.label]));
 
@@ -24,6 +25,13 @@ let cfg = { getChannel: () => '', getLocalWinners: () => [] };
 let loadToken = 0, lastNames = [];
 
 const $ = (id) => document.getElementById(id);
+// Своя причина передаётся строкой 'custom:текст'
+const reasonText = (id, comment) => {
+  const s = String(id || '');
+  if (s.startsWith('custom:')) return '✏️ ' + s.slice(7);
+  if (s === 'custom' && comment) return '✏️ ' + comment;
+  return REASON_LABEL[s] || s;
+};
 const norm = (s) => String(s || '').trim().replace(/^@/, '').toLowerCase();
 const rerollsKey = () => 'energyroll_rerolls_' + (cfg.getChannel() || 'offline');
 const readRerolls = () => { try { return JSON.parse(localStorage.getItem(rerollsKey())) || []; } catch (e) { return []; } };
@@ -61,8 +69,10 @@ function offlineText(e) {
 
 /* ---------- Рероллы: сохранить и отправить на сервер ---------- */
 function recordReroll({ name, login, reason }) {
+  let comment = '';
+  if (String(reason).startsWith('custom:')) { comment = reason.slice(7); reason = 'custom'; }
   const list = readRerolls();
-  const item = { localId: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), name: String(name || login || '').trim(), login: norm(login), reason, createdAt: new Date().toISOString(), synced: false };
+  const item = { localId: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), name: String(name || login || '').trim(), login: norm(login), reason, comment, createdAt: new Date().toISOString(), synced: false };
   list.push(item); writeRerolls(list);
   flushRerolls();
   return item;
@@ -75,10 +85,13 @@ async function flushRerolls() {
     for (const item of readRerolls().filter((r) => !r.synced)) {
       try {
         const saved = await fetchJson(`${API}/rerolls`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ streamer, name: item.name, login: item.login, reason: item.reason, createdAt: item.createdAt }) });
+          body: JSON.stringify({ streamer, name: item.name, login: item.login, reason: item.reason, comment: item.comment || '', createdAt: item.createdAt }) });
         const list = readRerolls(); const x = list.find((r) => r.localId === item.localId);
         if (x) { x.synced = true; x.serverId = saved && saved.id; writeRerolls(list); }
-      } catch (e) { break; }   // нет связи — попробуем позже
+      } catch (e) {
+        if (e.status === 400) continue;   // сервер не принял эту запись — не задерживаем остальные
+        break;                            // нет связи — попробуем позже
+      }
     }
   } finally { flushing = false; }
 }
@@ -99,6 +112,10 @@ function ensureReasonModal() {
     list.appendChild(b);
   });
   box.appendChild(list);
+  const form = el('form', 'reroll-reason-custom'); form.hidden = true;
+  const input = el('input', 'reroll-reason-input'); input.type = 'text'; input.maxLength = 120; input.placeholder = 'Напишите причину…'; input.autocomplete = 'off';
+  const ok = el('button', 'btn btn-primary reroll-reason-ok', 'Рерол'); ok.type = 'submit';
+  form.append(input, ok); box.appendChild(form);
   const cancel = el('button', 'btn btn-secondary reroll-reason-cancel', 'Отмена'); cancel.type = 'button'; cancel.dataset.reason = '';
   box.appendChild(cancel);
   m.append(backdrop, box); document.body.appendChild(m);
@@ -108,17 +125,27 @@ function ensureReasonModal() {
 function askReason(displayName) {
   const m = ensureReasonModal();
   $('reroll-reason-who').textContent = displayName || '';
+  const form = m.querySelector('.reroll-reason-custom'), input = m.querySelector('.reroll-reason-input');
+  form.hidden = true; input.value = '';
   m.classList.add('active');
   return new Promise((resolve) => {
-    const done = (v) => { m.classList.remove('active'); m.onclick = null; window.removeEventListener('keydown', onKey, true); resolve(v); };
+    const openCustom = () => { form.hidden = false; input.focus(); };
+    const pick = (id) => (id === 'custom' ? openCustom() : done(id));
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return input.focus();
+      done('custom:' + text);
+    };
+    const done = (v) => { input.blur(); m.classList.remove('active'); m.onclick = null; form.onsubmit = null; window.removeEventListener('keydown', onKey, true); resolve(v); };
     m.onclick = (e) => {
       if (e.target.classList.contains('modal-backdrop')) return done(null);
-      const b = e.target.closest('[data-reason]'); if (b) done(b.dataset.reason || null);
+      const b = e.target.closest('[data-reason]'); if (b) { if (b.dataset.reason) pick(b.dataset.reason); else done(null); }
     };
-    // Esc закрывает только это окно (а не окно победителя под ним), 1/2/3 — быстрый выбор
+    // Esc закрывает только это окно (а не окно победителя под ним), цифры — быстрый выбор
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(null); }
-      else if (/^[1-3]$/.test(e.key) && !e.target.closest('input, textarea')) { e.preventDefault(); e.stopImmediatePropagation(); done(REASONS[Number(e.key) - 1].id); }
+      else if (/^[1-9]$/.test(e.key) && REASONS[Number(e.key) - 1] && !e.target.closest('input, textarea')) { e.preventDefault(); e.stopImmediatePropagation(); pick(REASONS[Number(e.key) - 1].id); }
     };
     window.addEventListener('keydown', onKey, true);
   });
@@ -171,7 +198,7 @@ function renderInfo({ wins, rerolls, offline }) {
   rerolls.forEach((r) => {
     const row = el('div', 'winner-info-item reroll');
     const line = el('div', 'winner-info-line');
-    line.append(el('span', 'winner-info-date', when(r.createdAt)), el('span', 'winner-info-reason reason-' + r.reason, REASON_LABEL[r.reason] || r.reason));
+    line.append(el('span', 'winner-info-date', when(r.createdAt)), el('span', 'winner-info-reason reason-' + r.reason, reasonText(r.reason, r.comment)));
     row.appendChild(line); p.appendChild(row);
   });
 
@@ -227,5 +254,5 @@ function init(options) {
   window.addEventListener('online', flushRerolls);
 }
 
-window.WinnerInfo = { init, load, reset, askReason, recordReroll, reasonLabel: (id) => REASON_LABEL[id] || id };
+window.WinnerInfo = { init, load, reset, askReason, recordReroll, reasonLabel: (id) => reasonText(id) };
 })();

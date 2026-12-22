@@ -2946,3 +2946,12 @@ header > * { min-width: 0; max-width: 100%; }
   border-left-color: #a78bfa;
   box-shadow: inset 0 0 0 1px rgba(167, 139, 250, .35);
 }
+
+/* Своя причина рерола */
+.reroll-reason-custom { display: flex; gap: 8px; margin-bottom: 4px; }
+.reroll-reason-custom[hidden] { display: none; }
+.reroll-reason-input { flex: 1; min-width: 0; padding: 10px 12px; font: inherit; color: inherit; background: var(--bg-tertiary); border: 1px solid var(--border-light); border-radius: var(--r-sm); }
+.reroll-reason-input:focus { outline: none; border-color: var(--accent); }
+.reroll-reason-ok { padding: 10px 16px; }
+.winner-info-reason { overflow-wrap: anywhere; }
+.winner-info-reason.reason-custom { color: #c4b5fd; }
