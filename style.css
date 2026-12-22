@@ -2955,3 +2955,9 @@ header > * { min-width: 0; max-width: 100%; }
 .reroll-reason-ok { padding: 10px 16px; }
 .winner-info-reason { overflow-wrap: anywhere; }
 .winner-info-reason.reason-custom { color: #c4b5fd; }
+
+/* Средние экраны: поле канала не наезжает на логотип */
+@media (min-width: 641px) and (max-width: 1320px) {
+  header { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; }
+  header > #auth-section { flex-wrap: wrap; justify-content: center; margin: 0; }
+}

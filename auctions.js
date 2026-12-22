@@ -285,6 +285,11 @@ function loadChatHistory() {
 }
 function connectChat() {
   if (!channel) return;
+  if (window.Auth && Auth.needs(channel)) {
+    const wanted = channel;
+    Auth.ensure('channel').then((ok) => { if (ok && channel === wanted) connectChat(); });
+    return;
+  }
   const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); chatWs = ws;
   ws.onopen = () => { ws.send('CAP REQ :twitch.tv/tags\r\n'); ws.send('PASS SCHMOOPIIE\r\n'); ws.send('NICK justinfan' + Math.floor(Math.random() * 99999) + '\r\n'); ws.send('JOIN #' + channel + '\r\n'); };
   ws.onmessage = (event) => {

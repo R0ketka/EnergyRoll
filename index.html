@@ -203,10 +203,13 @@
               <span class="toggle-slider"></span>
             </label>
           </div>
-          <label class="settings-toggle" style="display:flex;align-items:center;gap:8px;margin:10px 0;">
-            <input type="checkbox" id="cooldown-toggle">
-            <span>Кулдаун: не добавлять победителей за вчера</span>
-          </label>
+          <div class="settings-row" style="display: flex; align-items: center; justify-content: space-between; margin: 15px 0; padding: 0 10px;">
+            <span class="settings-label" style="font-weight: 500; font-size: 14px;">Кулдаун (не добавлять победителей за вчера)</span>
+            <label class="custom-toggle">
+              <input type="checkbox" id="cooldown-toggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
         </div>
       </section>
 
@@ -877,7 +880,6 @@
           <button class="site-btn" data-site="onecase" type="button">One Case</button>
           <button class="site-btn" data-site="beecase" type="button">Bee Case</button>
           <button class="site-btn" data-site="skinsarena" type="button">Skins Arena</button>
-</button>
         </div>
       </div>
 
@@ -932,20 +934,6 @@
             <span class="theme-name">Синий</span>
           </button>
         </div>
-        <div class="settings-row" style="display: flex; align-items: center; justify-content: space-between; margin: 15px 0; padding: 0 10px;">
-          <span class="settings-label" style="font-weight: 500; font-size: 14px;">Кулдаун (не добавлять победителей за вчера)</span>
-          <label class="custom-toggle">
-            <input type="checkbox" id="cooldown-toggle">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-        <div class="settings-row" style="display: flex; align-items: center; justify-content: space-between; margin: 15px 0; padding: 0 10px;">
-          <span class="settings-label" style="font-weight: 500; font-size: 14px;">Только новые (участвуют те, кто ещё не выигрывал)</span>
-          <label class="custom-toggle">
-            <input type="checkbox" id="only-new-winners-toggle">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
       </div>
       <div class="modal-actions">
         <button id="close-settings" class="btn btn-secondary">Закрыть</button>
@@ -983,6 +971,7 @@
   </div>
 
   <script src="config.js"></script>
+  <script src="auth.js"></script>
   <script src="winner-info.js"></script>
   <script src="app.js"></script>
   <script src="dev-mode.js"></script>
