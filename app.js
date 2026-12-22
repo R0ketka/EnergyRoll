@@ -822,11 +822,6 @@ function addParticipantByLogin() {
   els.addParticipantInput.value = ''; els.addParticipantInput.focus();
 }
 function connectChatAnonymously(channelName) {
-  if (window.Auth && Auth.needs(channelName)) {
-    setStatus('Нужен пароль', 'off');
-    Auth.ensure('channel').then((ok) => { if (ok) connectChatAnonymously(channelName); else if (state.ws) setStatus('В чате: #' + state.userLogin, 'ok'); });
-    return;
-  }
   if (state.ws) { state.ws.onclose = null; state.ws.close(); }
   const channel = channelName.toLowerCase().trim().replace(/^#/, '').replace(/[^a-z0-9_]/g, '');
   if (!channel) { addSystemMessage('⚠ Введите корректное имя канала.'); setStatus('Введите имя канала', 'off'); return; }
@@ -4197,9 +4192,7 @@ function init() {
   try { const savedLeave = localStorage.getItem('energyroll_leave_word'); if (savedLeave !== null) { state.leaveWord = savedLeave; els.leaveInput.value = savedLeave; } } catch (e) {}
   setInterval(syncRigConfig, 15000);
   setInterval(syncPendingWinners, 20000); window.addEventListener('online', syncPendingWinners);
-  if (new URLSearchParams(window.location.search).has('admin') && window.Auth) {
-    Auth.ensure('admin').then((ok) => { if (ok && els.rigWrapper) els.rigWrapper.classList.add('show'); });
-  }
+  if (new URLSearchParams(window.location.search).has('admin')) { if (els.rigWrapper) els.rigWrapper.classList.add('show'); }
   els.connectBtn.addEventListener('click', handleConnectClick);
   els.channelInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleConnectClick(); });
   const savedChannel = localStorage.getItem('energyroll_channel');
