@@ -4468,6 +4468,15 @@ els.modalPayoutBtn.addEventListener('click', commitCurrentWinner);
 els.modalPayoutInput.addEventListener('input', updateCommitButton);
 if (els.modalDepInput) els.modalDepInput.addEventListener('input', updateCommitButton);
 els.closeModal.addEventListener('click', closeWinnerModal);
+// «Статистика» в окне победителя: открывает страницу stats с уже вписанным ником
+const winnerStatsBtn = document.getElementById('winner-stats-btn');
+if (winnerStatsBtn) winnerStatsBtn.addEventListener('click', () => {
+  const login = state.currentWinner;
+  const params = new URLSearchParams();
+  if (state.userLogin) params.set('streamer', state.userLogin);
+  if (login) params.set('nick', state.users.get(login) || login);
+  winnerStatsBtn.href = 'stats/?' + params;
+});
 els.modal.querySelector('.modal-backdrop').addEventListener('click', closeWinnerModal);
 els.tabStream.addEventListener('click', () => { state.winnersTab = 'stream'; renderWinnersHistory(); });
 els.tabAll.addEventListener('click', () => { state.winnersTab = 'all'; renderWinnersHistory(); });

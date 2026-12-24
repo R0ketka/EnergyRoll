@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EnergyRoll ⚡</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=1226">
+  <link rel="stylesheet" href="style.css?v=1227">
 </head>
 <body>
   <header>
@@ -43,6 +43,7 @@
         <button id="disconnect-btn" class="btn btn-secondary" disabled>Отключить</button>
       </div>
       <button id="settings-btn" class="btn btn-ghost btn-icon" title="Настройки">⚙️</button>
+      <a id="stats-btn" class="btn btn-ghost btn-icon" href="stats/" target="_blank" rel="noopener noreferrer" title="Статистика" aria-label="Статистика">📊</a>
     </div>
   </header>
 
@@ -849,7 +850,10 @@
       </div>
 
       <div class="modal-top-left">
-        <a id="check-winner-btn" class="winner-check-btn" href="https://followage.showmasterokda.com/" target="_blank" rel="noopener noreferrer" title="Открыть followage">🔍 Проверить</a>
+        <div class="winner-links">
+          <a id="check-winner-btn" class="winner-check-btn" href="https://followage.showmasterokda.com/" target="_blank" rel="noopener noreferrer" title="Открыть followage">🔍 Проверить</a>
+          <a id="winner-stats-btn" class="winner-check-btn" href="stats/" target="_blank" rel="noopener noreferrer" title="Статистика победителя">📊 Статистика</a>
+        </div>
         <button id="half-window-btn" class="winner-half-btn" type="button" title="На половину окна">◧</button>
       </div>
 
@@ -1001,10 +1005,10 @@
     </div>
   </div>
 
-  <script src="config.js?v=1226"></script>
-  <script src="auth.js?v=1226"></script>
-  <script src="winner-info.js?v=1226"></script>
-  <script src="app.js?v=1226"></script>
-  <script src="dev-mode.js?v=1226"></script>
+  <script src="config.js?v=1227"></script>
+  <script src="auth.js?v=1227"></script>
+  <script src="winner-info.js?v=1227"></script>
+  <script src="app.js?v=1227"></script>
+  <script src="dev-mode.js?v=1227"></script>
 </body>
 </html>
