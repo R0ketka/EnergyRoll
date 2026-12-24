@@ -139,6 +139,7 @@ function saveChatState() {
       excludedUsers: Array.from(state.excludedUsers),
       collectedUsers: Array.from(state.collectedUsers),
       orderedParticipants: state.orderedParticipants,
+      idle: Array.from(idleMs),
       settings: {
         keyword: state.keyword,
         leaveWord: state.leaveWord
@@ -162,6 +163,8 @@ function loadChatState() {
     if (Array.isArray(data.orderedParticipants)) {
       state.orderedParticipants = data.orderedParticipants.filter(l => state.collectedUsers.has(l));
     }
+    idleMs.clear();
+    if (Array.isArray(data.idle)) for (const [login, ms] of data.idle) idleMs.set(login, ms);
     if (data.settings) {
       if (typeof data.settings.keyword === 'string') state.keyword = data.settings.keyword;
       if (typeof data.settings.leaveWord === 'string') state.leaveWord = data.settings.leaveWord;
@@ -807,6 +810,60 @@ function updateParticipantVisual(login) {
 }
 
 /* =========================================================
+   АВТОУДАЛЕНИЕ МОЛЧУНОВ
+   Время молчания копится, только пока чат подключён: обрыв связи
+   или закрытая вкладка никого не удаляют.
+   ========================================================= */
+const idleMs = new Map();   // login -> сколько мс молчит
+const idleCfg = { enabled: false, minutes: 25 };
+let idleLastTick = Date.now();
+function tickInactivity() {
+  const now = Date.now();
+  const passed = Math.min(now - idleLastTick, 70000); // после сна компьютера не засчитываем часы разом
+  idleLastTick = now;
+  const online = (state.ws && state.ws.readyState === 1) || new URLSearchParams(location.search).has('dev');
+  if (!idleCfg.enabled || !online) return;
+  // пока открыто окно розыгрыша, список не трогаем
+  const busy = state.isSpinning || els.modal.classList.contains('active');
+  const removed = [];
+  for (const login of [...state.collectedUsers]) {
+    const ms = (idleMs.get(login) || 0) + passed;
+    idleMs.set(login, ms);
+    if (!busy && ms >= idleCfg.minutes * 60000) {
+      removed.push(state.users.get(login) || login);
+      removeParticipant(login); idleMs.delete(login);
+    }
+  }
+  if (removed.length) addSystemMessage(`⏳ Удалены за молчание ${idleCfg.minutes} мин: ${removed.join(', ')}`);
+  scheduleChatSave();
+}
+function initInactivity() {
+  const toggle = document.getElementById('idle-toggle'), input = document.getElementById('idle-minutes');
+  if (!toggle || !input) return;
+  try {
+    idleCfg.enabled = localStorage.getItem('energyroll_idle_on') === '1';
+    idleCfg.minutes = parseInt(localStorage.getItem('energyroll_idle_min'), 10) || 25;
+  } catch (e) {}
+  toggle.checked = idleCfg.enabled; input.value = idleCfg.minutes;
+  const save = () => { try {
+    localStorage.setItem('energyroll_idle_on', idleCfg.enabled ? '1' : '0');
+    localStorage.setItem('energyroll_idle_min', String(idleCfg.minutes));
+  } catch (e) {} };
+  toggle.addEventListener('change', () => {
+    tickInactivity();
+    idleCfg.enabled = toggle.checked;
+    idleMs.clear(); // отсчёт у всех начинается с момента включения
+    save();
+    addSystemMessage(idleCfg.enabled ? `⏳ Автоудаление включено: ${idleCfg.minutes} мин без сообщений.` : '⏳ Автоудаление выключено.');
+  });
+  input.addEventListener('change', () => {
+    idleCfg.minutes = Math.min(600, Math.max(1, parseInt(input.value, 10) || 25));
+    input.value = idleCfg.minutes; save();
+  });
+  setInterval(tickInactivity, 5000);
+}
+
+/* =========================================================
    ЧАТ
    ========================================================= */
 function addParticipantByLogin() {
@@ -814,7 +871,7 @@ function addParticipantByLogin() {
   const displayName = raw.replace(/^@/, '').trim(); if (!displayName) return;
   const login = displayName.toLowerCase().replace(/\s+/g, '');
   if (state.collectedUsers.has(login)) { addSystemMessage('⚠ ' + displayName + ' уже в списке.'); els.addParticipantInput.value = ''; return; }
-  state.collectedUsers.add(login); state.orderedParticipants.push(login);
+  state.collectedUsers.add(login); state.orderedParticipants.push(login); idleMs.delete(login);
   if (!state.users.has(login)) state.users.set(login, displayName);
   if (!state.messages.has(login)) state.messages.set(login, []);
   renderParticipant(login, state.users.get(login), true); updateParticipantCount(); updatePickWinnerButton();
@@ -832,6 +889,7 @@ function connectChatAnonymously(channelName) {
     state.excludedUsers.clear();
     state.collectedUsers = new Set();
     state.orderedParticipants = [];
+    idleMs.clear();
     state.keyword = '';
     state.leaveWord = '-';
     state.topModeEnabled = false;
@@ -888,6 +946,7 @@ function addMessage(login, displayName, text) {
   const time = new Date();
   state.users.set(login, displayName); if (!state.messages.has(login)) state.messages.set(login, []);
   state.messages.get(login).push({ text, time });
+  idleMs.delete(login); // написал — отсчёт молчания заново
   if (state.bombActive) handleBombGuess(login, displayName, text);
 
   const keyword = state.keyword.trim().toLowerCase();
@@ -975,7 +1034,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers', 'snowfight'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers', 'snowfight', 'thinice', 'santavisit'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -2114,6 +2173,8 @@ async function showWinnerWithSpin(login) {
   else if (state.miniGame === 'claw') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playClaw([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'sledrace') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSledRace([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'pubg') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPubg([...new Set([...bp, login])], login, displayName); }
+  else if (state.miniGame === 'thinice') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playThinIce([...new Set([...bp, login])], login, displayName); }
+  else if (state.miniGame === 'santavisit') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSantaVisit([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'snowfight') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSnowFight([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'poppers') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPoppers([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'yolka') {
@@ -3663,6 +3724,193 @@ async function playSnowFight(pool, winnerLogin, winnerName) {
   view.hidden = true;
 }
 
+/* === ТОНКИЙ ЛЁД и ДЕД МОРОЗ — общие помощники === */
+function xgShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function xgList(pool, winnerLogin, max) {
+  const others = xgShuffle([...new Set(pool)].filter((l) => l !== winnerLogin)).slice(0, max - 1);
+  return xgShuffle([winnerLogin, ...others]);
+}
+function xgSnow(scene, n) {
+  const snow = document.createElement('div'); snow.className = 'xmas-snow';
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span'); s.textContent = '❄';
+    s.style.left = secureRandomInt(100) + '%'; s.style.fontSize = (8 + secureRandomInt(10)) + 'px';
+    s.style.animationDuration = (5 + secureRandomInt(60) / 10) + 's'; s.style.animationDelay = (-secureRandomInt(80) / 10) + 's';
+    snow.appendChild(s);
+  }
+  scene.appendChild(snow);
+}
+
+/* =========================================================
+   ТОНКИЙ ЛЁД — льдины трескаются и тонут, кто остался на льду — победил
+   ========================================================= */
+let thinIceRunId = 0;
+async function playThinIce(pool, winnerLogin, winnerName) {
+  const runId = ++thinIceRunId;
+  const alive = () => runId === thinIceRunId && !spinCancel;
+  const wait = async (ms) => { await sleep(ms); return alive(); };
+  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
+  const view = document.getElementById('spin-thinice'), scene = document.getElementById('thinice-scene');
+  if (!view || !scene) return;
+  view.hidden = false; scene.innerHTML = '';
+  if (!await wait(50)) return;
+
+  const list = xgList(pool, winnerLogin, 12);
+  const title = document.createElement('div'); title.className = 'xg-title'; title.textContent = '🧊 Тонкий лёд!';
+  scene.appendChild(title);
+  const COATS = ['#d63a4a', '#2f7de1', '#e0892b', '#8a4fd6', '#1fa37a', '#d6479c', '#3aa7c9', '#c9b21f'];
+  const n = list.length, rows = n <= 4 ? 1 : n <= 8 ? 2 : 3, cols = Math.ceil(n / rows);
+  const items = list.map((login, i) => {
+    const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - cols * (rows - 1) : cols, col = i % cols;
+    const coat = COATS[i % COATS.length];
+    const el = document.createElement('div'); el.className = 'ti-floe';
+    el.style.left = (50 + (col - (inRow - 1) / 2) * (92 / Math.max(cols, 3))) + '%';
+    el.style.top = (rows === 1 ? 66 : rows === 2 ? 48 + row * 36 : 37 + row * 27) + '%';
+    el.style.zIndex = 10 + row;
+    el.innerHTML = `
+      <div class="ti-water">💦</div>
+      <svg class="ti-ice" viewBox="0 0 120 50">
+        <polygon points="8,20 30,6 78,3 112,16 108,32 82,44 34,46 6,33" fill="#dff3ff" stroke="#8fc8ef" stroke-width="2"/>
+        <polygon points="6,33 34,46 82,44 108,32 108,37 82,49 34,50 6,38" fill="#8fc8ef"/>
+        <path class="ti-crack" d="M60 4 L52 17 L66 24 L54 34 L62 45 M52 17 L30 22 L16 31 M66 24 L90 21 L107 28" fill="none" stroke="#2a6f9e" stroke-width="2"/>
+      </svg>
+      <div class="ti-skater" style="animation-delay:${-secureRandomInt(2000)}ms">
+        <div class="ti-nick"></div>
+        <svg viewBox="0 0 60 90" class="ti-svg">
+          <rect x="20" y="58" width="8" height="24" rx="3" fill="#2b3550" transform="rotate(14 24 58)"/>
+          <rect x="32" y="58" width="8" height="24" rx="3" fill="#2b3550" transform="rotate(-14 36 58)"/>
+          <path d="M9 83 h16 M35 83 h16" stroke="#cfd8e6" stroke-width="3" stroke-linecap="round"/>
+          <rect x="6" y="38" width="20" height="8" rx="4" fill="${coat}" transform="rotate(-20 24 42)"/>
+          <rect x="34" y="38" width="20" height="8" rx="4" fill="${coat}" transform="rotate(20 36 42)"/>
+          <rect x="17" y="34" width="26" height="30" rx="10" fill="${coat}"/>
+          <rect x="20" y="33" width="20" height="7" rx="3" fill="#fff"/>
+          <circle cx="30" cy="22" r="12" fill="#ffd9b8"/>
+          <circle cx="26" cy="22" r="1.6" fill="#222"/><circle cx="34" cy="22" r="1.6" fill="#222"/>
+          <path class="ti-mouth" d="M26 27 Q30 31 34 27" fill="none" stroke="#7a3b2e" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M18 17 Q19 4 30 4 Q41 4 42 17 Z" fill="${coat}"/><rect x="17" y="14" width="26" height="6" rx="3" fill="#fff"/><circle cx="30" cy="4" r="4" fill="#fff"/>
+        </svg>
+      </div>`;
+    el.querySelector('.ti-nick').textContent = state.users.get(login) || login;
+    scene.appendChild(el);
+    return { login, el };
+  });
+  xgSnow(scene, 22);
+  const winner = items.find((x) => x.login === winnerLogin);
+  if (!await wait(1400)) return;
+
+  const order = xgShuffle(items.filter((x) => x !== winner));
+  for (let k = 0; k < order.length; k++) {
+    const it = order[k];
+    it.el.classList.add('crack');
+    if (!await wait(Math.max(550, 1100 - k * 70))) return;
+    it.el.classList.add('sink');
+    if (!await wait(Math.max(350, 650 - k * 30))) return;
+  }
+  // финальное напряжение: лёд победителя трещит, но выдерживает
+  winner.el.classList.add('crack'); title.textContent = '😱 Выдержит?!';
+  if (!await wait(1800)) return;
+  winner.el.classList.remove('crack'); winner.el.classList.add('winner');
+  winner.el.style.left = '50%'; winner.el.style.top = '68%'; winner.el.style.zIndex = 100;
+  title.textContent = '🏆 Победитель!';
+  if (!await wait(900)) return;
+  try { burstConfetti(scene, scene.clientWidth / 2, scene.clientHeight * 0.42, 60); } catch (e) {}
+  if (!await wait(2400)) return;
+  view.hidden = true;
+}
+
+/* =========================================================
+   ДЕД МОРОЗ ИДЁТ В ГОСТИ — окна гаснут, подарок достаётся одному дому
+   ========================================================= */
+let santaVisitRunId = 0;
+async function playSantaVisit(pool, winnerLogin, winnerName) {
+  const runId = ++santaVisitRunId;
+  const alive = () => runId === santaVisitRunId && !spinCancel;
+  const wait = async (ms) => { await sleep(ms); return alive(); };
+  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
+  const view = document.getElementById('spin-santavisit'), scene = document.getElementById('santavisit-scene');
+  if (!view || !scene) return;
+  view.hidden = false; scene.innerHTML = '';
+  if (!await wait(50)) return;
+
+  const list = xgList(pool, winnerLogin, 12);
+  const title = document.createElement('div'); title.className = 'xg-title'; title.textContent = '🎅 Дед Мороз идёт в гости…';
+  const moon = document.createElement('div'); moon.className = 'sv-moon';
+  scene.append(moon, title);
+  const WALLS = ['#a8433a', '#3f6fa8', '#8a6a3b', '#5e4b8b', '#2f7d66', '#a34d7a'];
+  const n = list.length, rows = n <= 6 ? 1 : 2, cols = Math.ceil(n / rows);
+  const houses = list.map((login, i) => {
+    const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - cols * (rows - 1) : cols, col = i % cols;
+    const el = document.createElement('div'); el.className = 'sv-house';
+    const x = 50 + (col - (inRow - 1) / 2) * (94 / Math.max(cols, 4)), y = rows === 1 ? 92 : 62 + row * 34;
+    el.style.left = x + '%'; el.style.top = y + '%';
+    el.innerHTML = `
+      <svg viewBox="0 0 100 100" class="sv-svg">
+        <rect x="68" y="14" width="12" height="26" fill="#6d4a3a"/><rect x="65" y="12" width="18" height="6" rx="2" fill="#fff"/>
+        <rect x="14" y="44" width="72" height="54" fill="${WALLS[i % WALLS.length]}"/>
+        <polygon points="4,48 50,10 96,48" fill="#2c2f4a"/>
+        <path d="M4 48 L50 10 L96 48 L90 50 L50 19 L10 50 Z" fill="#f4f8ff"/>
+        <rect class="sv-window" x="22" y="56" width="20" height="18" rx="2"/><rect class="sv-window" x="58" y="56" width="20" height="18" rx="2"/>
+        <path d="M32 56 V74 M22 65 H42 M68 56 V74 M58 65 H78" stroke="#4a2f22" stroke-width="2"/>
+        <rect x="42" y="78" width="16" height="20" rx="2" fill="#4a2f22"/>
+        <g class="sv-lights">${[[12,49],[22,41],[32,33],[42,25],[50,19],[58,25],[68,33],[78,41],[88,49]].map(([cx, cy], k) => `<circle cx="${cx}" cy="${cy}" r="3" fill="${['#ff4d5e', '#ffd34e', '#5ac8fa'][k % 3]}" style="animation-delay:${k * 0.12}s"/>`).join('')}</g>
+      </svg>
+      <div class="sv-nick"></div>`;
+    el.querySelector('.sv-nick').textContent = state.users.get(login) || login;
+    scene.appendChild(el);
+    return { login, el, x, y };
+  });
+  const sleigh = document.createElement('div'); sleigh.className = 'sv-sleigh';
+  sleigh.innerHTML = `
+    <svg viewBox="0 0 170 70">
+      <path d="M62 40 L112 34" stroke="#c9a15a" stroke-width="1.5"/>
+      <path d="M8 34 Q6 56 30 56 H62 Q70 56 72 44 L64 34 Q56 46 40 44 Q26 42 22 28 Z" fill="#c8202f" stroke="#ffd34e" stroke-width="2"/>
+      <path d="M10 62 H66 Q78 62 76 52" fill="none" stroke="#ffd34e" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="17" cy="28" r="11" fill="#2f7d46"/>
+      <circle cx="42" cy="30" r="11" fill="#d3202f"/><circle cx="43" cy="18" r="8" fill="#ffd2b0"/><path d="M35 20 Q43 36 52 20 Q43 25 35 20Z" fill="#fff"/><path d="M34 15 Q40 0 52 8 L51 15 Z" fill="#d3202f"/><circle cx="53" cy="8" r="3" fill="#fff"/>
+      <g fill="#9a6a3f"><ellipse cx="128" cy="36" rx="20" ry="11"/><circle cx="150" cy="22" r="8"/><path d="M140 34 L146 24 L154 28 L146 40Z"/><path d="M114 42 l-8 18 h5 l9-16z M124 44 l0 18 h5 l2-17z M136 44 l8 16 h5 l-6-18z"/></g>
+      <path d="M148 15 L144 3 M146 9 L139 6 M153 15 L159 4 M156 10 L163 9" stroke="#e8d3a8" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="158" cy="23" r="3" fill="#ff3b4e"/>
+    </svg>`;
+  scene.appendChild(sleigh);
+  xgSnow(scene, 26);
+  sleigh.style.left = '-15%'; sleigh.style.top = '18%';
+  let lastX = -15;
+  const fly = (x, y, ms) => {
+    sleigh.classList.toggle('left', x < lastX); lastX = x;
+    sleigh.style.transitionDuration = ms + 'ms';
+    sleigh.style.left = x + '%'; sleigh.style.top = y + '%';
+    return wait(ms);
+  };
+  const above = (h) => Math.max(14, h.y - (rows === 1 ? 46 : 34));
+  const winner = houses.find((h) => h.login === winnerLogin);
+  if (!await wait(900)) return;
+
+  const order = xgShuffle(houses.filter((h) => h !== winner));
+  for (let k = 0; k < order.length; k++) {
+    const h = order[k];
+    if (!await fly(h.x, above(h), Math.max(480, 1000 - k * 60))) return;
+    h.el.classList.add('off');
+    if (!await wait(Math.max(220, 450 - k * 25))) return;
+  }
+  title.textContent = '✨ Кому же подарок?';
+  if (!await fly(winner.x < 50 ? 85 : 15, 14, 900)) return;
+  if (!await fly(winner.x, above(winner), 1300)) return;
+  if (!await wait(500)) return;
+  const gift = document.createElement('div'); gift.className = 'sv-gift'; gift.textContent = '🎁';
+  gift.style.left = `calc(${winner.x}% + 22px)`; gift.style.top = above(winner) + '%';
+  scene.appendChild(gift);
+  void gift.offsetWidth;
+  gift.style.top = `calc(${winner.y}% - ${winner.el.offsetHeight * 0.86}px)`;
+  if (!await wait(900)) return;
+  gift.remove();
+  winner.el.classList.add('winner');
+  title.textContent = '🏆 Подарок доставлен!';
+  try { const r = winner.el.getBoundingClientRect(), s = scene.getBoundingClientRect(); burstConfetti(scene, r.left - s.left + r.width / 2, r.top - s.top + 10, 60); } catch (e) {}
+  if (!await fly(115, 12, 1800)) return;
+  if (!await wait(1400)) return;
+  view.hidden = true;
+}
+
 /* === ПОЙМАЙ ОГОНЁК: огонёк бежит по кругу из ников, стример жмёт «СТОП», огонёк по инерции проезжает ещё немного === */
 let catchRunId = 0;   // номер запуска: закрыли игру и запустили заново — старый запуск сам останавливается
 async function playCatchLight(pool) {
@@ -3901,6 +4149,7 @@ function commitCurrentWinner() {
   addSystemMessage(msg); closeWinnerModal();
 }
 function closeWinnerModal() {
+  ['spin-thinice', 'spin-santavisit', 'spin-snowfight', 'spin-poppers'].forEach((id) => { const v = document.getElementById(id); if (v) v.hidden = true; });
   if (state.isSpinning) {
     spinCancel = true;
     if (cardsCancelFn) cardsCancelFn();
@@ -4207,6 +4456,7 @@ initCooldown();
 initSiteReorder();
 restoreUIFromState();
 initOnlyNewWinnersFilter();
+initInactivity();
 
 /* =========================================================
    ПРОВЕРКА ОБНОВЛЕНИЙ: баннер «доступно обновление»

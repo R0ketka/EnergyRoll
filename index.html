@@ -189,6 +189,16 @@
             <div class="minigame-info"><div class="minigame-title">Снежный бой</div></div>
             <span class="minigame-check">✓</span>
           </button>
+          <button class="minigame-item" data-mode="thinice">
+            <span class="minigame-icon">🧊</span>
+            <div class="minigame-info"><div class="minigame-title">Тонкий лёд</div></div>
+            <span class="minigame-check">✓</span>
+          </button>
+          <button class="minigame-item" data-mode="santavisit">
+            <span class="minigame-icon">🛷</span>
+            <div class="minigame-info"><div class="minigame-title">Дед Мороз в гости</div></div>
+            <span class="minigame-check">✓</span>
+          </button>
 
           <div class="top-mode-divider"></div>
           <button id="top-mode-toggle" class="top-mode-btn">
@@ -488,6 +498,14 @@
 
         <div class="spin-view" id="spin-snowfight" hidden>
           <div id="snowfight-scene"></div>
+        </div>
+
+        <div class="spin-view" id="spin-thinice" hidden>
+          <div id="thinice-scene"></div>
+        </div>
+
+        <div class="spin-view" id="spin-santavisit" hidden>
+          <div id="santavisit-scene"></div>
         </div>
 
         <div class="spin-view" id="spin-clock" hidden>
@@ -934,6 +952,17 @@
             <span class="theme-name">Синий</span>
           </button>
         </div>
+
+        <h3 style="margin-top: 22px;">⏳ Автоудаление молчунов</h3>
+        <div class="idle-row">
+          <span>Удалять, если нет сообщений</span>
+          <input type="number" id="idle-minutes" min="1" max="600" step="1" value="25" aria-label="Минут без сообщений">
+          <span>мин</span>
+          <label class="custom-toggle">
+            <input type="checkbox" id="idle-toggle" aria-label="Включить автоудаление">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
       </div>
       <div class="modal-actions">
         <button id="close-settings" class="btn btn-secondary">Закрыть</button>
@@ -971,6 +1000,7 @@
   </div>
 
   <script src="config.js"></script>
+  <script src="auth.js"></script>
   <script src="winner-info.js"></script>
   <script src="app.js"></script>
   <script src="dev-mode.js"></script>

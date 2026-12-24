@@ -2961,3 +2961,58 @@ header > * { min-width: 0; max-width: 100%; }
   header { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; }
   header > #auth-section { flex-wrap: wrap; justify-content: center; margin: 0; }
 }
+
+/* ==== ТОНКИЙ ЛЁД и ДЕД МОРОЗ В ГОСТИ ==== */
+.modal-content.spinning:has(#spin-thinice:not([hidden])),
+.modal-content.spinning:has(#spin-santavisit:not([hidden])) { max-width: min(1100px, 96vw); max-height: 97vh; padding: 16px; }
+#spin-thinice, #spin-santavisit { max-width: none; }
+#thinice-scene, #santavisit-scene { position: relative; width: min(94vw, 1040px); height: min(74vh, 580px); margin: 0 auto; overflow: hidden; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); }
+.xg-title { position: absolute; top: 10px; left: 0; right: 0; text-align: center; color: #fff; font: 800 22px/1.2 system-ui, sans-serif; text-shadow: 0 2px 8px rgba(0,0,0,.7); z-index: 150; }
+.ti-nick, .sv-nick { max-width: 120px; padding: 2px 8px; font: 700 13px/1.25 system-ui, sans-serif; color: #fff; background: rgba(8,14,32,.78); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#thinice-scene { background: radial-gradient(ellipse at 50% 45%, #2b6f9e 0%, #123f66 60%, #07182e 100%); }
+.ti-floe { position: absolute; width: clamp(70px, 13%, 140px); transform: translate(-50%, -50%); transition: left .8s ease, top .8s ease, transform .8s ease; }
+.ti-ice { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 6px 5px rgba(0,0,0,.35)); transition: transform .7s ease-in, opacity .7s ease-in; }
+.ti-crack { opacity: 0; }
+.ti-skater { position: absolute; left: 0; right: 0; bottom: 42%; display: flex; flex-direction: column; align-items: center; animation: tiGlide 2.4s ease-in-out infinite alternate; }
+.ti-svg { height: clamp(48px, 10vh, 80px); overflow: visible; transition: transform .7s ease-in, opacity .7s ease-in; }
+@keyframes tiGlide { from { transform: translateX(-14px) rotate(-4deg); } to { transform: translateX(14px) rotate(4deg); } }
+.ti-floe.crack .ti-crack { opacity: 1; }
+.ti-floe.crack .ti-ice { animation: tiShake .14s linear infinite; }
+.ti-floe.crack .ti-skater { animation: tiShake .1s linear infinite; }
+@keyframes tiShake { 0%,100% { transform: translateX(-2px) rotate(-2deg); } 50% { transform: translateX(2px) rotate(2deg); } }
+.ti-floe.sink .ti-ice { animation: none; transform: translateY(26px) scale(.7) rotate(14deg); opacity: 0; }
+.ti-floe.sink .ti-skater { animation: none; }
+.ti-floe.sink .ti-svg { transform: translateY(46px) scale(.5); opacity: 0; }
+.ti-floe.sink .ti-nick { opacity: .45; }
+.ti-water { position: absolute; left: 0; right: 0; top: -6px; text-align: center; font-size: 30px; opacity: 0; z-index: 3; }
+.ti-floe.sink .ti-water { animation: tiSplash .9s ease-out; }
+@keyframes tiSplash { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.8) translateY(-10px); } }
+.ti-floe.winner { transform: translate(-50%, -50%) scale(1.5); }
+.ti-floe.winner .ti-nick { color: #2b1d00; background: linear-gradient(180deg, #ffe680, #ffb300); box-shadow: 0 0 16px rgba(255,200,40,.9); }
+.ti-floe.winner .ti-skater { animation: xmasWinnerJump .55s ease-in-out infinite alternate; }
+
+#santavisit-scene { background: linear-gradient(180deg, #050a1f 0%, #16265a 65%, #31508c 100%); }
+#santavisit-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8%; background: linear-gradient(180deg, #f4f8ff, #cfdef5); }
+.sv-moon { position: absolute; right: 7%; top: 8%; width: 54px; height: 54px; border-radius: 50%; background: #fdf3c4; box-shadow: 0 0 30px #fdf3c4aa; }
+.sv-house { position: absolute; width: clamp(62px, 13%, 130px); transform: translate(-50%, -100%); transform-origin: 50% 100%; z-index: 5; display: flex; flex-direction: column; align-items: center; transition: filter .5s, transform .5s; }
+.sv-svg { width: 100%; height: auto; max-height: 24vh; display: block; }
+.sv-nick { margin-top: -6px; position: relative; }
+.sv-window { fill: #ffd35c; filter: drop-shadow(0 0 4px #ffc93a); transition: fill .4s; }
+.sv-house.off { filter: brightness(.45) saturate(.4); }
+.sv-house.off .sv-window { fill: #1b2036; filter: none; }
+.sv-lights { opacity: 0; }
+.sv-house.winner { transform: translate(-50%, -100%) scale(1.25); z-index: 20; }
+.sv-house.winner .sv-lights { opacity: 1; }
+.sv-house.winner .sv-lights circle { animation: xmasTwinkle .9s ease-in-out infinite; }
+.sv-house.winner .sv-nick { color: #2b1d00; background: linear-gradient(180deg, #ffe680, #ffb300); box-shadow: 0 0 16px rgba(255,200,40,.9); }
+.sv-sleigh { position: absolute; width: clamp(110px, 19%, 200px); transform: translate(-50%, -50%); z-index: 100; transition-property: left, top; transition-timing-function: ease-in-out; }
+.sv-sleigh svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.sv-sleigh.left svg { transform: scaleX(-1); }
+.sv-gift { position: absolute; font-size: 30px; transform: translate(-50%, -50%); z-index: 90; transition: top .8s cubic-bezier(.5,0,1,1); }
+#thinice-scene:has(.ti-floe.winner) .ti-floe.sink .ti-nick { opacity: 0; transition: opacity .4s; }
+
+/* ==== Автоудаление молчунов ==== */
+.idle-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 500; }
+.idle-row input[type="number"] { width: 72px; padding: 6px 8px; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--text-muted); border-radius: 8px; }
+.idle-row .custom-toggle { margin-left: auto; }
