@@ -25,7 +25,10 @@ app.use(express.json({ limit: '2mb' }));
 
 // ---------- ПАРОЛИ ----------
 // Задаются только в настройках сервера (Render → Environment): SITE_PASSWORD и ADMIN_PASSWORD
-const PASSWORDS = { site: process.env.SITE_PASSWORD || '', admin: process.env.ADMIN_PASSWORD || '' };
+// случайный пробел или строчные буквы в названии переменной не мешают
+const env = (name) => String(Object.entries(process.env).find(([k]) => k.trim().toUpperCase() === name)?.[1] || '').trim();
+const PASSWORDS = { site: env('SITE_PASSWORD'), admin: env('ADMIN_PASSWORD') };
+console.log(`🔒 SITE_PASSWORD: ${PASSWORDS.site ? 'задан' : 'НЕ ЗАДАН'}, ADMIN_PASSWORD: ${PASSWORDS.admin ? 'задан' : 'НЕ ЗАДАН'}`);
 const TOKEN_TTL = 12 * 60 * 60 * 1000;
 const sha = (v) => crypto.createHash('sha256').update(String(v)).digest();
 // подпись зависит от самого пароля: сменили пароль — старые пропуски перестают действовать
@@ -38,6 +41,8 @@ const rolesOf = (req) => String(req.get('X-Auth') || '').split(',').slice(0, 4).
 
 const fails = new Map(); // ip -> { count, until }
 app.set('trust proxy', 1);
+// Проверка настройки: показывает только, заданы ли пароли, но не сами пароли
+app.get('/api/auth/status', (req, res) => res.json({ site: !!PASSWORDS.site, admin: !!PASSWORDS.admin }));
 app.post('/api/auth', (req, res) => {
   const { role, password } = req.body || {};
   if (!['site', 'admin'].includes(role)) return res.status(400).json({ error: 'bad role' });
@@ -46,7 +51,7 @@ app.post('/api/auth', (req, res) => {
   let f = fails.get(req.ip);
   if (!f || f.until < now) f = { count: 0, until: now + 15 * 60 * 1000 };
   if (f.count >= 10) return res.status(429).json({ error: 'too many attempts' });
-  if (!crypto.timingSafeEqual(sha(password), sha(PASSWORDS[role]))) {
+  if (!crypto.timingSafeEqual(sha(String(password || '').trim()), sha(PASSWORDS[role]))) {
     f.count++; fails.set(req.ip, f);
     return res.status(401).json({ error: 'wrong password' });
   }
