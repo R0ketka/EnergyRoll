@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import Winner from './models/Winner.js';
 import State from './models/State.js';
@@ -21,6 +22,47 @@ if (!MONGODB_URI) {
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || '*' }));
 app.use(express.json({ limit: '2mb' }));
+
+// ---------- ПАРОЛИ ----------
+// Задаются только в настройках сервера (Render → Environment): SITE_PASSWORD и ADMIN_PASSWORD
+const PASSWORDS = { site: process.env.SITE_PASSWORD || '', admin: process.env.ADMIN_PASSWORD || '' };
+const TOKEN_TTL = 12 * 60 * 60 * 1000;
+const sha = (v) => crypto.createHash('sha256').update(String(v)).digest();
+// подпись зависит от самого пароля: сменили пароль — старые пропуски перестают действовать
+const sign = (role, exp) => crypto.createHmac('sha256', PASSWORDS[role]).update(`${role}.${exp}`).digest('hex');
+const rolesOf = (req) => String(req.get('X-Auth') || '').split(',').slice(0, 4).map((t) => {
+  const [role, exp, sig] = t.trim().split('.');
+  if (!['site', 'admin'].includes(role) || !PASSWORDS[role] || !(Number(exp) > Date.now())) return null;
+  return crypto.timingSafeEqual(sha(sig), sha(sign(role, exp))) ? role : null;
+}).filter(Boolean);
+
+const fails = new Map(); // ip -> { count, until }
+app.set('trust proxy', 1);
+app.post('/api/auth', (req, res) => {
+  const { role, password } = req.body || {};
+  if (!['site', 'admin'].includes(role)) return res.status(400).json({ error: 'bad role' });
+  if (!PASSWORDS[role]) return res.status(503).json({ error: 'password not set' });
+  const now = Date.now();
+  let f = fails.get(req.ip);
+  if (!f || f.until < now) f = { count: 0, until: now + 15 * 60 * 1000 };
+  if (f.count >= 10) return res.status(429).json({ error: 'too many attempts' });
+  if (!crypto.timingSafeEqual(sha(password), sha(PASSWORDS[role]))) {
+    f.count++; fails.set(req.ip, f);
+    return res.status(401).json({ error: 'wrong password' });
+  }
+  fails.delete(req.ip);
+  const exp = now + TOKEN_TTL;
+  res.json({ token: `${role}.${exp}.${sign(role, exp)}` });
+});
+
+// Всё остальное в /api — только с пропуском
+app.use('/api', (req, res, next) => {
+  const roles = rolesOf(req);
+  if (!roles.length) return res.status(401).json({ error: 'auth required' });
+  req.isAdmin = roles.includes('admin');
+  next();
+});
+const adminOnly = (req, res, next) => (req.isAdmin ? next() : res.status(403).json({ error: 'admin only' }));
 
 mongoose.connect(MONGODB_URI, { dbName: 'energyroll' })
   .then(() => console.log('✅ MongoDB connected'))
@@ -117,7 +159,7 @@ app.get('/api/rig/:streamer', h(async (req, res) => {
   res.json({ targetUser: rig.targetUser, isUsed: rig.isUsed });
 }));
 
-app.post('/api/rig', h(async (req, res) => {
+app.post('/api/rig', adminOnly, h(async (req, res) => {
   const { streamer, targetUser } = req.body;
   if (!streamer) return res.status(400).json({ error: 'streamer required' });
   
