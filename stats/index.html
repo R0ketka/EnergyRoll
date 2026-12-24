@@ -3,96 +3,122 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EnergyRoll — моя статистика</title>
+<title>EnergyRoll — проверка зрителя</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; padding: 32px 16px; background: #14080c; color: #fff; font: 15px/1.45 system-ui, sans-serif; }
-  main { width: min(640px, 100%); margin: 0 auto; }
-  h1 { margin: 0 0 4px; text-align: center; font-size: 26px; }
-  h1 span { color: #ff4d6d; }
-  p.sub { margin: 0 0 22px; text-align: center; color: #c9a7ae; }
-  form { display: grid; gap: 10px; }
-  input, button { font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 10px; }
-  input { color: #fff; background: #2a1015; border: 1px solid #7a3340; width: 100%; }
+  main { width: min(720px, 100%); margin: 0 auto; }
+  h1 { margin: 0 0 20px; text-align: center; font-size: 24px; }
+  form { display: flex; gap: 8px; margin-bottom: 12px; }
+  input, button { font: inherit; font-size: 16px; padding: 11px 14px; border-radius: 10px; }
+  input { flex: 1; min-width: 0; color: #fff; background: #2a1015; border: 1px solid #7a3340; }
   button { color: #fff; background: #e8385a; border: 0; font-weight: 700; cursor: pointer; }
-  button:disabled { opacity: .6; }
-  label { font-size: 13px; color: #c9a7ae; }
-  #note { min-height: 22px; margin: 14px 0; text-align: center; color: #ffb4c0; }
-  .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .total, .win { background: #2a1015; border: 1px solid #4d1f29; border-radius: 12px; }
-  .total { padding: 12px 6px; text-align: center; }
-  .total b { display: block; font-size: 20px; overflow-wrap: anywhere; }
-  .total small { color: #c9a7ae; }
-  .win { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; margin-top: 8px; }
-  .win small { display: block; color: #c9a7ae; }
-  .win.points { border-left: 4px solid #60a5fa; background: #172449; }
-  .sum { font-weight: 800; color: #4ade80; white-space: nowrap; }
+  #channels { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px; background: #2a1015; border: 1px solid #4d1f29; border-radius: 999px; }
+  .chip button { padding: 0 6px; font-size: 14px; background: none; color: #c9a7ae; }
+  .card { background: #2a1015; border: 1px solid #4d1f29; border-radius: 12px; padding: 12px 16px; margin-top: 8px; }
+  .card h2 { margin: 0 0 6px; font-size: 17px; }
+  .card small { color: #c9a7ae; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+  .row span:first-child { color: #c9a7ae; }
+  .row span:last-child { text-align: right; }
+  .yes { color: #4ade80; font-weight: 700; }
+  .note { text-align: center; color: #c9a7ae; font-size: 13px; margin-top: 16px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Energy<span>Roll</span></h1>
-  <p class="sub">Моя статистика побед</p>
-  <form id="form">
-    <label for="streamer">Канал стримера</label>
-    <input id="streamer" value="eneeergyshow" maxlength="40" required>
-    <label for="nick">Ваш ник на Twitch</label>
-    <input id="nick" maxlength="40" autocomplete="nickname" required>
-    <button id="btn" type="submit">Посмотреть</button>
+  <h1>🔍 Проверка зрителя</h1>
+  <form id="search">
+    <input id="nick" placeholder="Ник зрителя" maxlength="25" aria-label="Ник зрителя" required>
+    <button type="submit">Проверить</button>
   </form>
-  <div id="note" role="status"></div>
-  <div id="result"></div>
+  <form id="add">
+    <input id="channel" placeholder="Добавить стримера в список" maxlength="25" aria-label="Ник стримера">
+    <button type="submit">+</button>
+  </form>
+  <div id="channels"></div>
+  <div id="result" aria-live="polite"></div>
+  <p class="note">Даты фоллова берутся из стороннего сервиса ivr.fi.</p>
 </main>
 <script>
-const API = 'https://energyroll-api.onrender.com/api';
-const SITES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Drop', downgrader: 'Downgrader', cshappy: 'CS Happy', skinsarena: 'Skins Arena', onecase: 'One Case', beecase: 'Bee Case' };
+const IVR = 'https://api.ivr.fi/v2/twitch/subage/';
+const STATS = 'https://energyroll-api.onrender.com/api/public/stats';
+const DEFAULT_CHANNELS = ['eneeergyshow'];   // стримеры, которые видны всем по умолчанию
+const KEY = 'energyroll_check_channels';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const num = (v) => parseFloat(String(v || '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
-const money = (n) => n.toLocaleString('ru-RU') + ' ₽';
+const clean = (v) => String(v || '').trim().toLowerCase().replace(/^[@#]/, '').replace(/[^a-z0-9_]/g, '');
 const date = (d) => new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
-function render(wins) {
-  const box = $('result');
-  const total = wins.reduce((s, w) => s + num(w.payout), 0);
-  const totals = el('div', 'totals');
-  [[wins.length, 'побед'], [money(total), 'всего выиграно'], [money(Math.max(...wins.map((w) => num(w.payout)))), 'лучший выигрыш']].forEach(([v, t]) => {
-    const c = el('div', 'total'); c.append(el('b', '', v), el('small', '', t)); totals.appendChild(c);
-  });
-  box.appendChild(totals);
-  wins.forEach((w) => {
-    const row = el('div', 'win' + (w.forPoints ? ' points' : '')), left = el('div', '', date(w.createdAt));
-    left.appendChild(el('small', '', [SITES[w.site] || w.site, w.forPoints ? 'за баллы' : ''].filter(Boolean).join(' · ')));
-    row.append(left, el('div', 'sum', money(num(w.payout))));
-    box.appendChild(row);
+let channels = DEFAULT_CHANNELS;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s) && s.length) channels = s.map(clean).filter(Boolean); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(channels)); } catch (e) {} };
+
+function renderChannels() {
+  $('channels').textContent = '';
+  channels.forEach((c) => {
+    const chip = el('span', 'chip', c), del = el('button', '', '✕');
+    del.type = 'button'; del.setAttribute('aria-label', 'Убрать ' + c);
+    del.onclick = () => { channels = channels.filter((x) => x !== c); save(); renderChannels(); };
+    chip.appendChild(del); $('channels').appendChild(chip);
   });
 }
 
-let busy = false;
-async function search() {
-  const clean = (v) => v.trim().replace(/^[@#]/, '');
-  const streamer = clean($('streamer').value).toLowerCase(), nick = clean($('nick').value);
-  if (!streamer || !nick || busy) return;
-  busy = true; $('btn').disabled = true; $('result').textContent = '';
-  $('note').textContent = 'Ищу… сервер может просыпаться до минуты';
-  const q = '?streamer=' + encodeURIComponent(streamer) + '&nick=' + encodeURIComponent(nick);
-  try {
-    const r = await fetch(API + '/public/stats' + q);
-    if (!r.ok) {
-      $('note').textContent = r.status === 429 ? 'Слишком много запросов, подождите минуту.' : 'Статистика сейчас недоступна (ошибка ' + r.status + ').';
-    } else {
-      const { wins } = await r.json();
-      history.replaceState(null, '', q);   // ссылкой на свою статистику можно поделиться
-      $('note').textContent = wins.length ? '' : 'Побед с таким ником пока нет.';
-      if (wins.length) render(wins);
-    }
-  } catch (e) { $('note').textContent = 'Нет связи с сервером, попробуйте ещё раз.'; }
-  busy = false; $('btn').disabled = false;
+const line = (card, label, value, yes) => { const r = el('div', 'row'); r.append(el('span', '', label), el('span', yes ? 'yes' : '', value)); card.appendChild(r); };
+
+function fillFollow(card, data) {
+  const from = data.followedAt ? new Date(data.followedAt) : null;
+  if (!from) { line(card, 'Фоллов', 'нет даты (не подписан или сервис её не отдаёт)'); return; }
+  const days = Math.max(0, Math.floor((Date.now() - from) / 86400000));
+  line(card, 'Фоллов с', date(from), true);
+  line(card, 'Дней в фолловерах', days.toLocaleString('ru-RU'));
 }
-$('form').addEventListener('submit', (e) => { e.preventDefault(); search(); });
-const params = new URLSearchParams(location.search);
-if (params.get('streamer')) $('streamer').value = params.get('streamer');
-if (params.get('nick')) { $('nick').value = params.get('nick'); search(); }
+
+async function fillWins(card, channel, nick) {
+  try {
+    const r = await fetch(STATS + '?streamer=' + encodeURIComponent(channel) + '&nick=' + encodeURIComponent(nick));
+    if (!r.ok) return;
+    const { wins } = await r.json();
+    if (!wins.length) return;
+    const sum = wins.reduce((s, w) => s + (parseFloat(String(w.payout || '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0), 0);
+    line(card, 'Побед в розыгрышах', wins.length + ' на ' + sum.toLocaleString('ru-RU') + ' ₽', true);
+  } catch (e) {}
+}
+
+let run = 0;
+async function check() {
+  const nick = clean($('nick').value), id = ++run;
+  if (!nick) return;
+  history.replaceState(null, '', '?nick=' + nick);
+  const box = $('result'); box.textContent = '';
+  if (!channels.length) { box.appendChild(el('div', 'card', 'Добавьте хотя бы одного стримера.')); return; }
+  for (const channel of channels) {
+    const card = el('div', 'card'), status = el('small', '', 'Проверяю…');
+    card.append(el('h2', '', channel), status); box.appendChild(card);
+    try {
+      const r = await fetch(IVR + nick + '/' + channel);
+      if (id !== run) return;
+      if (!r.ok) status.textContent = r.status === 404 ? 'Ник или канал не найден.' : 'Сервис ответил ошибкой ' + r.status + '.';
+      else {
+        const data = await r.json();
+        if (id !== run) return;
+        status.remove(); fillFollow(card, data); fillWins(card, channel, nick);
+      }
+    } catch (e) { status.textContent = 'Не удалось получить данные от ivr.fi.'; }
+  }
+}
+
+$('search').addEventListener('submit', (e) => { e.preventDefault(); check(); });
+$('add').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const c = clean($('channel').value);
+  if (c && !channels.includes(c) && channels.length < 20) { channels = [...channels, c]; save(); renderChannels(); }
+  $('channel').value = '';
+});
+renderChannels();
+const start = new URLSearchParams(location.search).get('nick');
+if (start) { $('nick').value = start; check(); }
 </script>
 </body>
 </html>
