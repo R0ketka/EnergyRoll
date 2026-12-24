@@ -3869,7 +3869,7 @@ async function playSantaVisit(pool, winnerLogin, winnerName) {
   if (!await wait(50)) return;
 
   const list = xgList(pool, winnerLogin, 12);
-  const title = document.createElement('div'); title.className = 'xg-title'; title.textContent = '🎅 Дед Мороз идёт в гости…';
+  const title = document.createElement('div'); title.className = 'xg-title'; title.textContent = '🎅 Кому уголь, а кому подарок?';
   const moon = document.createElement('div'); moon.className = 'sv-moon';
   scene.append(moon, title);
   const WALLS = ['#a8433a', '#3f6fa8', '#8a6a3b', '#5e4b8b', '#2f7d66', '#a34d7a'];
@@ -3881,7 +3881,7 @@ async function playSantaVisit(pool, winnerLogin, winnerName) {
     el.style.left = x + '%'; el.style.top = y + '%';
     el.innerHTML = `
       <svg viewBox="0 0 100 100" class="sv-svg">
-        <rect x="68" y="14" width="12" height="26" fill="#6d4a3a"/><rect x="65" y="12" width="18" height="6" rx="2" fill="#fff"/>
+        <rect class="sv-chimney" x="68" y="14" width="12" height="26" fill="#6d4a3a"/><rect x="65" y="12" width="18" height="6" rx="2" fill="#fff"/>
         <rect x="14" y="44" width="72" height="54" fill="${WALLS[i % WALLS.length]}"/>
         <polygon points="4,48 50,10 96,48" fill="#2c2f4a"/>
         <path d="M4 48 L50 10 L96 48 L90 50 L50 19 L10 50 Z" fill="#f4f8ff"/>
@@ -3917,28 +3917,51 @@ async function playSantaVisit(pool, winnerLogin, winnerName) {
     sleigh.style.left = x + '%'; sleigh.style.top = y + '%';
     return wait(ms);
   };
-  const above = (h) => Math.max(14, h.y - (rows === 1 ? 46 : 34));
+  const above = (h) => Math.max(14, h.y - (rows === 1 ? 52 : 46));
+  // верх трубы дома в координатах сцены (px)
+  const chimney = (h) => {
+    const c = h.el.querySelector('.sv-chimney').getBoundingClientRect(), s = scene.getBoundingClientRect();
+    return { x: c.left - s.left - scene.clientLeft + c.width / 2, y: c.top - s.top - scene.clientTop };
+  };
+  // подлетаем так, чтобы над трубой оказался сам Дед Мороз, а не олень
+  const flyOver = (h, ms) => {
+    const x = chimney(h).x / scene.clientWidth * 100;
+    const shift = 0.253 * sleigh.offsetWidth / scene.clientWidth * 100;
+    return fly(x < lastX ? x - shift : x + shift, above(h), ms);
+  };
+  // бросает предмет из саней в трубу
+  const drop = async (h, cls, text, ms) => {
+    const c = chimney(h), item = document.createElement('div');
+    item.className = cls; item.textContent = text;
+    item.style.left = c.x + 'px'; item.style.top = above(h) + '%'; item.style.transitionDuration = ms + 'ms';
+    scene.appendChild(item); void item.offsetWidth;
+    item.style.top = c.y + 'px';
+    const ok = await wait(ms);
+    item.remove();
+    return ok;
+  };
+  const puff = (h) => {
+    const c = chimney(h), p = document.createElement('div'); p.className = 'sv-puff';
+    p.style.left = c.x + 'px'; p.style.top = c.y + 'px';
+    p.innerHTML = '<i></i><i></i><i></i>'; scene.appendChild(p);
+    setTimeout(() => p.remove(), 1000);
+  };
   const winner = houses.find((h) => h.login === winnerLogin);
   if (!await wait(900)) return;
 
   const order = xgShuffle(houses.filter((h) => h !== winner));
   for (let k = 0; k < order.length; k++) {
     const h = order[k];
-    if (!await fly(h.x, above(h), Math.max(480, 1000 - k * 60))) return;
-    h.el.classList.add('off');
-    if (!await wait(Math.max(220, 450 - k * 25))) return;
+    if (!await flyOver(h, Math.max(480, 900 - k * 50))) return;
+    if (!await drop(h, 'sv-coal', '', Math.max(320, 520 - k * 20))) return;
+    puff(h); h.el.classList.add('off');
+    if (!await wait(Math.max(180, 380 - k * 20))) return;
   }
   title.textContent = '✨ Кому же подарок?';
   if (!await fly(winner.x < 50 ? 85 : 15, 14, 900)) return;
-  if (!await fly(winner.x, above(winner), 1300)) return;
+  if (!await flyOver(winner, 1300)) return;
   if (!await wait(500)) return;
-  const gift = document.createElement('div'); gift.className = 'sv-gift'; gift.textContent = '🎁';
-  gift.style.left = `calc(${winner.x}% + 22px)`; gift.style.top = above(winner) + '%';
-  scene.appendChild(gift);
-  void gift.offsetWidth;
-  gift.style.top = `calc(${winner.y}% - ${winner.el.offsetHeight * 0.86}px)`;
-  if (!await wait(900)) return;
-  gift.remove();
+  if (!await drop(winner, 'sv-gift', '🎁', 900)) return;
   winner.el.classList.add('winner');
   title.textContent = '🏆 Подарок доставлен!';
   try { const r = winner.el.getBoundingClientRect(), s = scene.getBoundingClientRect(); burstConfetti(scene, r.left - s.left + r.width / 2, r.top - s.top + 10, 60); } catch (e) {}

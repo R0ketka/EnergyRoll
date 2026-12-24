@@ -3029,3 +3029,15 @@ header > * { min-width: 0; max-width: 100%; }
 .santa-tag.win { z-index: 11; font-size: 16px; background: linear-gradient(180deg, #ffe680, #ffb300); border-color: #fff3b0; box-shadow: 0 0 18px rgba(255,200,40,.95); }
 @keyframes santaTag { from { opacity: 0; scale: .4; } to { opacity: 1; scale: 1; } }
 .santa-next { position: absolute; z-index: 12; right: 14px; top: 14px; width: auto; }
+
+/* ==== Уголь в трубу ==== */
+.sv-coal { position: absolute; z-index: 101; width: 28px; height: 24px; transform: translate(-50%, -50%); background: radial-gradient(circle at 32% 30%, #6b6b74, #17171c 70%); border: 1px solid #8a8a95; border-radius: 42% 58% 38% 62% / 55% 40% 60% 45%; box-shadow: 0 0 8px rgba(255,120,40,.55); transition: top .5s cubic-bezier(.5,0,1,1); }
+.sv-puff { position: absolute; z-index: 89; pointer-events: none; }
+.sv-puff i { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: #55565f; animation: svPuff .9s ease-out forwards; }
+.sv-puff i:nth-child(2) { --dx: -22px; animation-delay: .08s; }
+.sv-puff i:nth-child(3) { --dx: 20px; animation-delay: .14s; }
+@keyframes svPuff { from { opacity: .95; transform: translate(0, 0) scale(.5); } to { opacity: 0; transform: translate(var(--dx, 0px), -38px) scale(1.7); } }
+
+/* ==== Крупная кнопка «Дальше» в «Подарках Санты» ==== */
+.santa-stage .santa-next { left: 50%; right: auto; top: 26%; translate: -50% 0; padding: 18px 60px; font-size: 28px; font-weight: 900; white-space: nowrap; color: #2b1400; background: linear-gradient(180deg, #ffe680, #ffab00); border: 3px solid #fff3b0; border-radius: 999px; box-shadow: 0 0 30px rgba(255,200,40,.85), 0 8px 20px rgba(0,0,0,.45); animation: santaNext 1.1s ease-in-out infinite; }
+@keyframes santaNext { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
