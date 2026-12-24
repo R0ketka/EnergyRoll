@@ -7,7 +7,6 @@ const state = {
   currentWinner: null, 
   winnersHistory: [], currentStreamWinners: [], winnersTab: 'stream',      
   miniGame: 'instant', cooldownEnabled: false,
-  onlyNewWinnersToggle: document.getElementById('only-new-winners-toggle'),
   cooldownLogins: new Set(),
   cooldownNotified: new Set(), topModeEnabled: false, theme: 'red-light',
   winnerSelectedAt: null, winnerHasResponded: false, timerInterval: null, isSpinning: false,
@@ -35,6 +34,7 @@ const topElements = new Map(), avatarCache = new Map();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const els = {
+  onlyNewWinnersToggle: document.getElementById('only-new-winners-toggle'),
   channelInput: document.getElementById('channel-input'), connectBtn: document.getElementById('connect-btn'),
   disconnectBtn: document.getElementById('disconnect-btn'), clearChatBtn: document.getElementById('clear-chat-btn'),
   settingsBtn: document.getElementById('settings-btn'), keywordInput: document.getElementById('keyword-input'),
@@ -2872,7 +2872,7 @@ async function playSanta(pool, runId) {
   const view = document.getElementById('spin-santa'), stage = document.getElementById('santa-stage');
   const layer = document.getElementById('santa-gifts'), sleigh = document.getElementById('santa-sleigh'), header = document.getElementById('santa-header');
   const setHeader = (t, pick) => { header.textContent = t; header.classList.toggle('pick', !!pick); };
-  layer.innerHTML = ''; stage.classList.remove('ready', 'done'); view.hidden = false;
+  layer.innerHTML = ''; stage.classList.remove('ready', 'done', 'revealed'); view.hidden = false;
   
   const all = santaShuffle([...new Set(pool)]);
   const logins = all.slice(0, SANTA_MAX_GIFTS), n = logins.length;
@@ -2924,7 +2924,43 @@ async function playSanta(pool, runId) {
   if (!chosen || !alive()) return null;
 
   const name = state.users.get(chosen.login) || chosen.login;
-  return (await openSantaGift(stage, chosen, name, alive, setHeader)) ? chosen.login : null;
+  if (!(await openSantaGift(stage, chosen, name, alive, setHeader))) return null;
+  if (gifts.length > 1) {
+    await revealSantaGifts(stage, layer, gifts, chosen, name, alive, setHeader);
+    if (!alive()) return null;
+  }
+  return chosen.login;
+}
+// После выбора: выбранный подарок возвращается на место, открываются остальные,
+// и стример видит, кто где был. Дальше — по кнопке.
+async function revealSantaGifts(stage, layer, gifts, chosen, name, alive, setHeader) {
+  const cols = Math.ceil(gifts.length / (gifts.length <= 6 ? 1 : gifts.length <= 14 ? 2 : 3));
+  const c = chosen.el;
+  c.querySelector('.santa-nick').remove();
+  c.classList.remove('opened'); c.classList.add('chosen-back');
+  c.style.left = chosen.x + '%'; c.style.top = chosen.y + '%'; c.style.width = '';
+  setHeader('👀 А вот кто был в других подарках…');
+  await sleep(900); if (!alive()) return;
+  stage.classList.add('revealed');
+  const label = (g, isWinner) => {
+    const tag = document.createElement('div'); tag.className = 'santa-tag' + (isWinner ? ' win' : '');
+    tag.textContent = isWinner ? '🏆 ' + name : (state.users.get(g.login) || g.login);
+    tag.style.left = g.x + '%'; tag.style.top = g.y + '%'; tag.style.maxWidth = Math.min(18, 84 / cols) + '%';
+    layer.appendChild(tag);
+  };
+  label(chosen, true);
+  for (const g of gifts.filter((x) => x !== chosen).sort((a, b) => a.x - b.x)) {
+    g.el.classList.add('peek'); label(g, false);
+    await sleep(Math.min(180, 1800 / gifts.length)); if (!alive()) return;
+  }
+  setHeader('🎉 Победитель: ' + name);
+  await new Promise((resolve) => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-primary santa-next'; btn.textContent = 'Дальше →';
+    const finish = () => { clearInterval(poll); btn.remove(); resolve(); };
+    const poll = setInterval(() => { if (!alive()) finish(); }, 150);
+    btn.onclick = finish;
+    layer.appendChild(btn);
+  });
 }
 async function showSanta(pool) {
   const runId = ++santaRunId;

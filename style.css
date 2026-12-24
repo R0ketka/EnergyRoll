@@ -3016,3 +3016,16 @@ header > * { min-width: 0; max-width: 100%; }
 .idle-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 500; }
 .idle-row input[type="number"] { width: 72px; padding: 6px 8px; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--text-muted); border-radius: 8px; }
 .idle-row .custom-toggle { margin-left: auto; }
+
+/* окно настроек прокручивается, если не помещается по высоте */
+.settings-modal-content { max-height: 92vh; overflow-y: auto; }
+
+/* ==== Подарки Санты: кто был в остальных подарках ==== */
+.santa-stage.revealed .santa-gift { opacity: 0.85; }
+.santa-stage.done .santa-gift.chosen.chosen-back { opacity: 1; }
+.santa-gift.peek .santa-lid { animation: santaPeek 0.5s ease-out forwards; }
+@keyframes santaPeek { to { transform: translate(6px, -16px) rotate(14deg); } }
+.santa-tag { position: absolute; z-index: 10; transform: translate(-50%, -30%); padding: 3px 8px; font-size: 13px; font-weight: 800; line-height: 1.2; text-align: center; overflow-wrap: anywhere; color: #3a1408; background: #fffaf0; border: 2px solid #c9d6ee; border-radius: 9px; box-shadow: 0 3px 8px rgba(0,0,0,.35); animation: santaTag .35s ease-out; }
+.santa-tag.win { z-index: 11; font-size: 16px; background: linear-gradient(180deg, #ffe680, #ffb300); border-color: #fff3b0; box-shadow: 0 0 18px rgba(255,200,40,.95); }
+@keyframes santaTag { from { opacity: 0; scale: .4; } to { opacity: 1; scale: 1; } }
+.santa-next { position: absolute; z-index: 12; right: 14px; top: 14px; width: auto; }

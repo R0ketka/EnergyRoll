@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EnergyRoll ⚡</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=1225">
 </head>
 <body>
   <header>
@@ -206,20 +206,6 @@
             <span class="top-mode-text">Топ-11 по сообщениям</span>
             <span id="top-mode-state" class="top-mode-state">Выкл</span>
           </button>
-          <div class="settings-row" style="display: flex; align-items: center; justify-content: space-between; margin: 15px 0; padding: 0 10px;">
-            <span class="settings-label" style="font-weight: 500; font-size: 14px;">Только новые (участвуют те, кто ещё не выигрывал)</span>
-            <label class="custom-toggle">
-              <input type="checkbox" id="only-new-winners-toggle">
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div class="settings-row" style="display: flex; align-items: center; justify-content: space-between; margin: 15px 0; padding: 0 10px;">
-            <span class="settings-label" style="font-weight: 500; font-size: 14px;">Кулдаун (не добавлять победителей за вчера)</span>
-            <label class="custom-toggle">
-              <input type="checkbox" id="cooldown-toggle">
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
         </div>
       </section>
 
@@ -953,6 +939,22 @@
           </button>
         </div>
 
+        <h3 style="margin-top: 22px;">🎟 Участие</h3>
+        <div class="settings-row" style="display: flex; align-items: center; justify-content: space-between; margin: 15px 0; padding: 0 10px;">
+          <span class="settings-label" style="font-weight: 500; font-size: 14px;">Кулдаун (не добавлять победителей за вчера)</span>
+          <label class="custom-toggle">
+            <input type="checkbox" id="cooldown-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="settings-row" style="display: flex; align-items: center; justify-content: space-between; margin: 15px 0; padding: 0 10px;">
+          <span class="settings-label" style="font-weight: 500; font-size: 14px;">Только новые (участвуют те, кто ещё не выигрывал)</span>
+          <label class="custom-toggle">
+            <input type="checkbox" id="only-new-winners-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
         <h3 style="margin-top: 22px;">⏳ Автоудаление молчунов</h3>
         <div class="idle-row">
           <span>Удалять, если нет сообщений</span>
@@ -999,10 +1001,10 @@
     </div>
   </div>
 
-  <script src="config.js"></script>
-  <script src="auth.js"></script>
-  <script src="winner-info.js"></script>
-  <script src="app.js"></script>
-  <script src="dev-mode.js"></script>
+  <script src="config.js?v=1225"></script>
+  <script src="auth.js?v=1225"></script>
+  <script src="winner-info.js?v=1225"></script>
+  <script src="app.js?v=1225"></script>
+  <script src="dev-mode.js?v=1225"></script>
 </body>
 </html>
