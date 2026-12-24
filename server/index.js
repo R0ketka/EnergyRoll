@@ -60,6 +60,24 @@ app.post('/api/auth', (req, res) => {
   res.json({ token: `${role}.${exp}.${sign(role, exp)}` });
 });
 
+// ---------- Публичная статистика зрителя (stats.html), без пароля ----------
+// Отдаёт только победы по точному нику: дата, сайт, сумма выигрыша. Депозиты и рероллы не отдаются.
+const hits = new Map(); // ip -> { count, until }
+app.get('/api/public/stats', h(async (req, res) => {
+  const now = Date.now();
+  if (hits.size > 5000) hits.clear();
+  let v = hits.get(req.ip);
+  if (!v || v.until < now) { v = { count: 0, until: now + 60 * 1000 }; hits.set(req.ip, v); }
+  if (++v.count > 30) return res.status(429).json({ error: 'too many requests' });
+
+  const clean = (x) => (typeof x === 'string' ? x.trim().replace(/^[@#]/, '').slice(0, 40) : '');
+  const streamer = clean(req.query.streamer).toLowerCase(), nick = clean(req.query.nick);
+  if (!streamer || !nick) return res.status(400).json({ error: 'streamer and nick required' });
+  const wins = await Winner.find({ streamer, name: nick }).collation({ locale: 'ru', strength: 2 })
+    .sort({ createdAt: -1 }).limit(1000).lean();
+  res.json({ wins: wins.map((w) => ({ payout: w.payout, site: w.site, forPoints: !!w.forPoints, createdAt: w.createdAt })) });
+}));
+
 // Всё остальное в /api — только с пропуском
 app.use('/api', (req, res, next) => {
   const roles = rolesOf(req);
