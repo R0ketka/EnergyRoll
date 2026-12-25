@@ -205,4 +205,22 @@ app.post('/api/rig/use', h(async (req, res) => {
   res.json({ success: true });
 }));
 
+// ---------- Телеграм победителей (только с паролем, в публичную статистику не попадает) ----------
+const Contact = mongoose.model('Contact', new mongoose.Schema({
+  login: { type: String, required: true, unique: true },
+  telegram: { type: String, default: '', maxlength: 64 }
+}, { timestamps: true }));
+const loginOf = (req) => String(req.params.login || '').trim().toLowerCase().slice(0, 40);
+
+app.get('/api/contacts/:login', h(async (req, res) => {
+  const c = await Contact.findOne({ login: loginOf(req) });
+  res.json({ telegram: c ? c.telegram : '' });
+}));
+
+app.put('/api/contacts/:login', h(async (req, res) => {
+  const telegram = typeof req.body?.telegram === 'string' ? req.body.telegram.trim().slice(0, 64) : '';
+  await Contact.updateOne({ login: loginOf(req) }, { $set: { telegram } }, { upsert: true });
+  res.json({ telegram });
+}));
+
 app.listen(PORT, () => console.log(`🚀 API on :${PORT}`));
