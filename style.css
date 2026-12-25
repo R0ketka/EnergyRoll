@@ -3053,3 +3053,12 @@ header > * { min-width: 0; max-width: 100%; }
 #winner-labels { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
 #winner-labels:empty { display: none; }
 #winner-labels .user-label { padding: 3px 10px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); border-radius: 999px; background: rgba(0,0,0,.3); }
+
+/* ==== Телеграм победителя ==== */
+#tg-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 10px auto 0; max-width: 460px; }
+#tg-row[hidden] { display: none; }
+#tg-row label { font-size: 13px; font-weight: 700; }
+#tg-input { flex: 1; min-width: 160px; padding: 7px 12px; font: inherit; font-size: 14px; color: var(--text); background: rgba(0,0,0,.3); border: 1px solid var(--border); border-radius: 8px; }
+#tg-copy { padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--text); background: rgba(0,0,0,.3); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+#tg-copy:disabled { opacity: .5; cursor: default; }
+#tg-status { width: 100%; min-height: 15px; font-size: 11px; text-align: center; color: var(--text-muted); }
