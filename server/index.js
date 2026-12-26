@@ -61,7 +61,7 @@ app.post('/api/auth', (req, res) => {
 });
 
 // ---------- Публичная статистика зрителя (stats.html), без пароля ----------
-// Отдаёт только победы по точному нику: дата, сайт, сумма выигрыша. Депозиты и рероллы не отдаются.
+// Отдаёт только победы и рероллы по точному нику. Депозиты не отдаются.
 const hits = new Map(); // ip -> { count, until }
 app.get('/api/public/stats', h(async (req, res) => {
   const now = Date.now();
@@ -75,7 +75,9 @@ app.get('/api/public/stats', h(async (req, res) => {
   if (!streamer || !nick) return res.status(400).json({ error: 'streamer and nick required' });
   const wins = await Winner.find({ streamer, name: nick }).collation({ locale: 'ru', strength: 2 })
     .sort({ createdAt: -1 }).limit(1000).lean();
-  res.json({ wins: wins.map((w) => ({ payout: w.payout, site: w.site, forPoints: !!w.forPoints, createdAt: w.createdAt })) });
+  const rerolls = await Reroll.find({ streamer, $or: [{ name: nick }, { login: nick }] })
+    .collation({ locale: 'ru', strength: 2 }).sort({ createdAt: -1 }).limit(200).lean();
+  res.json({ rerolls: rerolls.map((r) => ({ reason: r.reason, comment: r.comment || '', createdAt: r.createdAt })), wins: wins.map((w) => ({ payout: w.payout, site: w.site, forPoints: !!w.forPoints, createdAt: w.createdAt })) });
 }));
 
 // Всё остальное в /api — только с пропуском
@@ -161,6 +163,16 @@ app.get('/api/history', h(async (req, res) => {
       rerolls: rerolls.map((r) => ({ id: r._id, name: r.name, reason: r.reason, comment: r.comment || '', createdAt: r.createdAt }))
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
+}));
+
+// список рероллов за период — для «Итогов недели»
+app.get('/api/rerolls', h(async (req, res) => {
+  const streamer = String(req.query.streamer || '').toLowerCase();
+  if (!streamer) return res.status(400).json({ error: 'streamer required' });
+  const filter = { streamer }, from = new Date(String(req.query.from || ''));
+  if (!isNaN(from)) filter.createdAt = { $gte: from };
+  const list = await Reroll.find(filter).sort({ createdAt: -1 }).limit(2000).lean();
+  res.json(list.map((r) => ({ name: r.name, reason: r.reason, createdAt: r.createdAt })));
 }));
 
 app.post('/api/rerolls', h(async (req, res) => {
