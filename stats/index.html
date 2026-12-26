@@ -26,6 +26,9 @@
   .win { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; margin-top: 8px; }
   .win small { display: block; color: #c9a7ae; }
   .win.points { border-left: 4px solid #60a5fa; background: #172449; }
+  h2 { margin: 26px 0 0; font-size: 17px; }
+  .win.reroll { border-left: 4px solid #fbbf24; }
+  .win.reroll small { overflow-wrap: anywhere; }
   .sum { font-weight: 800; color: #4ade80; white-space: nowrap; }
 </style>
 </head>
@@ -51,6 +54,19 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const num = (v) => parseFloat(String(v || '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
 const money = (n) => n.toLocaleString('ru-RU') + ' ₽';
 const date = (d) => new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const REASONS = { no_answer: '⏱ Не успел ответить', rules: '📜 Не подходит по правилам', suspicious: '🕵️ Подозрительный аккаунт', cooldown: '⏱ КД', custom: '✏️ Своя причина' };
+function renderRerolls(rerolls) {
+  if (!rerolls.length) return;
+  const box = $('result');
+  box.appendChild(el('h2', '', '🔄 Рероллы: ' + rerolls.length));
+  rerolls.forEach((r) => {
+    const row = el('div', 'win reroll'), left = el('div', '', date(r.createdAt));
+    left.appendChild(el('small', '', r.reason === 'custom' && r.comment ? r.comment : (REASONS[r.reason] || r.reason)));
+    row.appendChild(left);
+    box.appendChild(row);
+  });
+}
 
 function render(wins) {
   const box = $('result');
@@ -81,10 +97,11 @@ async function search() {
     if (!r.ok) {
       $('note').textContent = r.status === 429 ? 'Слишком много запросов, подождите минуту.' : 'Статистика сейчас недоступна (ошибка ' + r.status + ').';
     } else {
-      const { wins } = await r.json();
+      const { wins, rerolls = [] } = await r.json();
       history.replaceState(null, '', q);   // ссылкой на свою статистику можно поделиться
       $('note').textContent = wins.length ? '' : 'Побед с таким ником пока нет.';
       if (wins.length) render(wins);
+      renderRerolls(rerolls);
     }
   } catch (e) { $('note').textContent = 'Нет связи с сервером, попробуйте ещё раз.'; }
   busy = false; $('btn').disabled = false;
