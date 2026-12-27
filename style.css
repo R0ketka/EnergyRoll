@@ -367,7 +367,7 @@ main {
   min-width: 0;
 }
 
-.participant-exclude-btn { 
+.participant-win-btn, .participant-exclude-btn { 
   background: transparent; 
   border: 1px solid var(--border); 
   color: var(--text-muted); 
@@ -383,7 +383,7 @@ main {
   padding: 0;
   font-size: 12px;
 }
-.participant-exclude-btn:hover { border-color: var(--accent); color: var(--accent); }
+.participant-win-btn:hover, .participant-exclude-btn:hover { border-color: var(--accent); color: var(--accent); }
 
 .participant-item.participant-excluded { opacity: 0.4; filter: saturate(0.3); }
 .participant-item.participant-excluded .participant-name { text-decoration: line-through; }

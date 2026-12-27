@@ -980,7 +980,8 @@ function renderParticipant(login, displayName, isNew = false) {
   const avatar = document.createElement('div'); avatar.className = 'participant-avatar'; avatar.style.background = avatarGradient(login); avatar.textContent = (displayName || '?').charAt(0).toUpperCase(); avatar.title = displayName;
   const name = document.createElement('span'); name.className = 'participant-name'; name.textContent = displayName; name.title = displayName;
   const excludeBtn = document.createElement('button'); excludeBtn.className = 'participant-exclude-btn'; excludeBtn.type = 'button'; excludeBtn.textContent = state.excludedUsers.has(login) ? '↺' : '✕'; excludeBtn.title = state.excludedUsers.has(login) ? 'Вернуть' : 'Исключить'; excludeBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleExcludeParticipant(login); });
-  el.appendChild(avatar); el.appendChild(name); el.appendChild(excludeBtn); if (state.excludedUsers.has(login)) el.classList.add('participant-excluded');
+  const winBtn = document.createElement('button'); winBtn.className = 'participant-win-btn'; winBtn.type = 'button'; winBtn.textContent = '🏆'; winBtn.title = 'Открыть окно победителя'; winBtn.addEventListener('click', (e) => { e.stopPropagation(); openWinnerFor(login); });
+  el.appendChild(avatar); el.appendChild(name); el.appendChild(winBtn); el.appendChild(excludeBtn); if (state.excludedUsers.has(login)) el.classList.add('participant-excluded');
   els.participantsList.prepend(el); els.participantsList.scrollTo({ top: 0, behavior: 'smooth' });
   if (els.participantsSearch && els.participantsSearch.value.trim()) applyParticipantFilter();
 }
@@ -1021,6 +1022,19 @@ function appendWinnerMessage(msg, isNew) {
   els.winnerMessages.prepend(el);
   if (isNew) els.winnerMessages.scrollTop = 0;
 }
+// Кнопка 🏆 в списке участников: окно победителя для выбранного человека, без розыгрыша
+function openWinnerFor(login) {
+  if (state.isSpinning) return;
+  clearWinnerTimer();
+  state.currentWinner = login; state.winnerHasResponded = false; state.winnerSelectedAt = Date.now(); spinCancel = false;
+  els.modal.classList.add('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true;
+  els.winnerName.textContent = state.users.get(login) || login; els.winnerMessages.innerHTML = '';
+  els.winnerTimer.textContent = '0:00'; els.winnerTimer.classList.remove('timer-done');
+  els.modalPayoutInput.value = ''; if (els.modalDepInput) els.modalDepInput.value = '';
+  updateCommitButton();
+  fillWinnerInfo(login);
+}
+
 function fillWinnerInfo(login) {
   const recent = (state.messages.get(login) || []).slice(-100);
   if (recent.length === 0) els.winnerMessages.innerHTML = '<div class="empty">У победителя пока нет сообщений в этой сессии</div>';
