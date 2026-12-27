@@ -8,7 +8,8 @@ const preview = new URLSearchParams(location.search).has('itogi'); // ?itogi —
 
 const css = document.createElement('style');
 css.textContent = `
-#week-btn { display: block; margin: 8px auto 0; white-space: nowrap; border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 800; cursor: pointer; color: #2a1400; background: linear-gradient(135deg,#ffd76a,#ff9f43); animation: wk-pulse 2s infinite; }
+@media (min-width: 1181px) and (max-width: 1750px) { body:has(#week-btn:not([hidden])) #channel-input { width: 130px; min-width: 0; } body:has(#week-btn:not([hidden])) #auth-section, body:has(#week-btn:not([hidden])) .channel-box { gap: 6px; } body:has(#week-btn:not([hidden])) .channel-box .btn { padding-left: 12px; padding-right: 12px; } }
+#week-btn { white-space: nowrap; border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 800; cursor: pointer; color: #2a1400; background: linear-gradient(135deg,#ffd76a,#ff9f43); animation: wk-pulse 2s infinite; }
 #week-btn[hidden] { display: none; }
 @keyframes wk-pulse { 50% { box-shadow: 0 0 18px #ffb347; } }
 #week-show { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; cursor: pointer; overflow: hidden; font-family: inherit; transition: background .6s; }
@@ -167,7 +168,7 @@ function show(slides) {
 async function open(btn) {
   const channel = (typeof state !== 'undefined' && state.userLogin) || document.getElementById('channel-input').value.trim();
   if (!channel) { alert('Сначала подключите канал.'); return; }
-  btn.disabled = true; btn.textContent = '⏳ Считаю…';
+  btn.disabled = true; btn.textContent = '⏳';
   try {
     const from = weekStart(), prevFrom = new Date(from); prevFrom.setDate(prevFrom.getDate() - 7);
     const q = 'streamer=' + encodeURIComponent(channel.toLowerCase());
@@ -181,14 +182,15 @@ async function open(btn) {
   } catch (e) {
     alert('Не удалось загрузить данные за неделю. Попробуйте ещё раз.');
   } finally {
-    btn.disabled = false; btn.textContent = '🏆 Итоги недели';
+    btn.disabled = false; btn.textContent = '🏆';
   }
 }
 
-const btn = el('button', '', '🏆 Итоги недели');
+const btn = el('button', '', '🏆');
 btn.id = 'week-btn'; btn.type = 'button';
 btn.onclick = () => open(btn);
-document.querySelector('.header-center').appendChild(btn); // под названием: справа кнопка наезжала на логотип
+document.getElementById('stats-btn').after(btn);
+btn.title = 'Итоги недели'; btn.setAttribute('aria-label', 'Итоги недели');
 const update = () => { btn.hidden = !(preview || new Date().getDay() === 0); };
 update(); setInterval(update, 30000);
 })();
