@@ -8,7 +8,7 @@ const preview = new URLSearchParams(location.search).has('itogi'); // ?itogi —
 
 const css = document.createElement('style');
 css.textContent = `
-#week-btn { white-space: nowrap; border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 800; cursor: pointer; color: #2a1400; background: linear-gradient(135deg,#ffd76a,#ff9f43); animation: wk-pulse 2s infinite; }
+#week-btn { display: block; margin: 8px auto 0; white-space: nowrap; border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 800; cursor: pointer; color: #2a1400; background: linear-gradient(135deg,#ffd76a,#ff9f43); animation: wk-pulse 2s infinite; }
 #week-btn[hidden] { display: none; }
 @keyframes wk-pulse { 50% { box-shadow: 0 0 18px #ffb347; } }
 #week-show { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; cursor: pointer; overflow: hidden; font-family: inherit; transition: background .6s; }
@@ -188,7 +188,7 @@ async function open(btn) {
 const btn = el('button', '', '🏆 Итоги недели');
 btn.id = 'week-btn'; btn.type = 'button';
 btn.onclick = () => open(btn);
-document.getElementById('stats-btn').after(btn);
+document.querySelector('.header-center').appendChild(btn); // под названием: справа кнопка наезжала на логотип
 const update = () => { btn.hidden = !(preview || new Date().getDay() === 0); };
 update(); setInterval(update, 30000);
 })();
