@@ -131,7 +131,8 @@ function saveChatState() {
   try {
     const usersArr = Array.from(state.users.entries()), msgsArr = [];
     for (const [login, msgs] of state.messages.entries()) {
-      msgsArr.push([login, msgs.slice(-100).map(m => ({ text: m.text, time: m.time.getTime() }))]);
+      // тексты — только последние 100, общее число сообщений — отдельно (чтобы не переполнить память браузера)
+      msgsArr.push([login, msgs.slice(-100).map(m => ({ text: m.text, time: m.time.getTime() })), msgs.length]);
     }
     localStorage.setItem(getChatStateKey(), JSON.stringify({
       users: usersArr, messages: msgsArr,
@@ -153,7 +154,12 @@ function loadChatState() {
     const raw = localStorage.getItem(getChatStateKey()); if (!raw) return;
     const data = JSON.parse(raw);
     if (data.users) for (const [login, name] of data.users) state.users.set(login, name);
-    if (data.messages) for (const [login, msgs] of data.messages) state.messages.set(login, msgs.map(m => ({ text: m.text, time: new Date(m.time) })));
+    if (data.messages) for (const [login, msgs, total] of data.messages) {
+      const list = msgs.map(m => ({ text: m.text, time: new Date(m.time) }));
+      // старые тексты не храним: вместо них пустые записи, чтобы счётчик остался прежним
+      const older = Math.max(0, (total || 0) - list.length);
+      state.messages.set(login, Array.from({ length: older }, () => ({ text: '', time: new Date(0) })).concat(list));
+    }
     if (data.currentStreamWinners) {
       state.currentStreamWinners = data.currentStreamWinners;
       state.currentStreamWinners.forEach((w) => { delete w._syncing; w._pending = false; });
@@ -4589,7 +4595,11 @@ async function checkAppVersion() {
   try {
     const res = await fetch(`${APP_JS_PATH}?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return;
-    const text = await res.text();
+    let text = await res.text();
+    // смотрим и на номера версий в странице, чтобы замечать обновления остальных файлов (labels.js, weekly.js и т.д.)
+    const page = await fetch(`${location.pathname}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!page.ok) return;
+    text += ((await page.text()).match(/[\w./-]+\.(?:js|css)\?v=\w+/g) || []).join('|');
     const version = await sha1Short(text);
     if (_appVersion === null) { _appVersion = version; return; }
     if (version !== _appVersion && version !== _dismissedVersion) {
