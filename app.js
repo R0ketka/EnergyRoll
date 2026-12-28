@@ -1054,7 +1054,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers', 'snowfight', 'thinice', 'santavisit', 'plinko', 'maze'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers', 'snowfight', 'santavisit', 'plinko', 'maze', 'snake'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -1227,7 +1227,7 @@ async function playCase(winnerLogin, winnerName) {
         else {
           strip.style.transform = `translateX(${targetX}px)`;
           strip.children[CASE_WINNER_IDX].classList.add('case-item-winner');
-          wait(1600).then(() => { els.spinCase.hidden = true; resolve(); });
+          wait(window.caseHoldMs || 1600).then(() => { els.spinCase.hidden = true; resolve(); }); // особые победители держатся дольше (cases.js)
         }
       }
       requestAnimationFrame(tick);
@@ -2193,10 +2193,10 @@ async function showWinnerWithSpin(login) {
   else if (state.miniGame === 'claw') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playClaw([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'sledrace') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSledRace([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'pubg') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPubg([...new Set([...bp, login])], login, displayName); }
-  else if (state.miniGame === 'thinice') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playThinIce([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'santavisit') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSantaVisit([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'plinko') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPlinko([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'maze') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playMaze([...new Set([...bp, login])], login, displayName); }
+  else if (state.miniGame === 'snake') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSnake([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'snowfight') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSnowFight([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'poppers') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPoppers([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'yolka') {
@@ -3782,7 +3782,7 @@ async function playSnowFight(pool, winnerLogin, winnerName) {
   view.hidden = true;
 }
 
-/* === ТОНКИЙ ЛЁД и ДЕД МОРОЗ — общие помощники === */
+/* === ДЕД МОРОЗ — общие помощники === */
 function xgShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = secureRandomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function xgList(pool, winnerLogin, max) {
   const others = xgShuffle([...new Set(pool)].filter((l) => l !== winnerLogin)).slice(0, max - 1);
@@ -3797,83 +3797,6 @@ function xgSnow(scene, n) {
     snow.appendChild(s);
   }
   scene.appendChild(snow);
-}
-
-/* =========================================================
-   ТОНКИЙ ЛЁД — льдины трескаются и тонут, кто остался на льду — победил
-   ========================================================= */
-let thinIceRunId = 0;
-async function playThinIce(pool, winnerLogin, winnerName) {
-  const runId = ++thinIceRunId;
-  const alive = () => runId === thinIceRunId && !spinCancel;
-  const wait = async (ms) => { await sleep(ms); return alive(); };
-  document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
-  const view = document.getElementById('spin-thinice'), scene = document.getElementById('thinice-scene');
-  if (!view || !scene) return;
-  view.hidden = false; scene.innerHTML = '';
-  if (!await wait(50)) return;
-
-  const list = xgList(pool, winnerLogin, 12);
-  const title = document.createElement('div'); title.className = 'xg-title'; title.textContent = '🧊 Тонкий лёд!';
-  scene.appendChild(title);
-  const COATS = ['#d63a4a', '#2f7de1', '#e0892b', '#8a4fd6', '#1fa37a', '#d6479c', '#3aa7c9', '#c9b21f'];
-  const n = list.length, rows = n <= 4 ? 1 : n <= 8 ? 2 : 3, cols = Math.ceil(n / rows);
-  const items = list.map((login, i) => {
-    const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - cols * (rows - 1) : cols, col = i % cols;
-    const coat = COATS[i % COATS.length];
-    const el = document.createElement('div'); el.className = 'ti-floe';
-    el.style.left = (50 + (col - (inRow - 1) / 2) * (92 / Math.max(cols, 3))) + '%';
-    el.style.top = (rows === 1 ? 66 : rows === 2 ? 48 + row * 36 : 37 + row * 27) + '%';
-    el.style.zIndex = 10 + row;
-    el.innerHTML = `
-      <div class="ti-water">💦</div>
-      <svg class="ti-ice" viewBox="0 0 120 50">
-        <polygon points="8,20 30,6 78,3 112,16 108,32 82,44 34,46 6,33" fill="#dff3ff" stroke="#8fc8ef" stroke-width="2"/>
-        <polygon points="6,33 34,46 82,44 108,32 108,37 82,49 34,50 6,38" fill="#8fc8ef"/>
-        <path class="ti-crack" d="M60 4 L52 17 L66 24 L54 34 L62 45 M52 17 L30 22 L16 31 M66 24 L90 21 L107 28" fill="none" stroke="#2a6f9e" stroke-width="2"/>
-      </svg>
-      <div class="ti-skater" style="animation-delay:${-secureRandomInt(2000)}ms">
-        <div class="ti-nick"></div>
-        <svg viewBox="0 0 60 90" class="ti-svg">
-          <rect x="20" y="58" width="8" height="24" rx="3" fill="#2b3550" transform="rotate(14 24 58)"/>
-          <rect x="32" y="58" width="8" height="24" rx="3" fill="#2b3550" transform="rotate(-14 36 58)"/>
-          <path d="M9 83 h16 M35 83 h16" stroke="#cfd8e6" stroke-width="3" stroke-linecap="round"/>
-          <rect x="6" y="38" width="20" height="8" rx="4" fill="${coat}" transform="rotate(-20 24 42)"/>
-          <rect x="34" y="38" width="20" height="8" rx="4" fill="${coat}" transform="rotate(20 36 42)"/>
-          <rect x="17" y="34" width="26" height="30" rx="10" fill="${coat}"/>
-          <rect x="20" y="33" width="20" height="7" rx="3" fill="#fff"/>
-          <circle cx="30" cy="22" r="12" fill="#ffd9b8"/>
-          <circle cx="26" cy="22" r="1.6" fill="#222"/><circle cx="34" cy="22" r="1.6" fill="#222"/>
-          <path class="ti-mouth" d="M26 27 Q30 31 34 27" fill="none" stroke="#7a3b2e" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M18 17 Q19 4 30 4 Q41 4 42 17 Z" fill="${coat}"/><rect x="17" y="14" width="26" height="6" rx="3" fill="#fff"/><circle cx="30" cy="4" r="4" fill="#fff"/>
-        </svg>
-      </div>`;
-    el.querySelector('.ti-nick').textContent = state.users.get(login) || login;
-    scene.appendChild(el);
-    return { login, el };
-  });
-  xgSnow(scene, 22);
-  const winner = items.find((x) => x.login === winnerLogin);
-  if (!await wait(1400)) return;
-
-  const order = xgShuffle(items.filter((x) => x !== winner));
-  for (let k = 0; k < order.length; k++) {
-    const it = order[k];
-    it.el.classList.add('crack');
-    if (!await wait(Math.max(550, 1100 - k * 70))) return;
-    it.el.classList.add('sink');
-    if (!await wait(Math.max(350, 650 - k * 30))) return;
-  }
-  // финальное напряжение: лёд победителя трещит, но выдерживает
-  winner.el.classList.add('crack'); title.textContent = '😱 Выдержит?!';
-  if (!await wait(1800)) return;
-  winner.el.classList.remove('crack'); winner.el.classList.add('winner');
-  winner.el.style.left = '50%'; winner.el.style.top = '68%'; winner.el.style.zIndex = 100;
-  title.textContent = '🏆 Победитель!';
-  if (!await wait(900)) return;
-  try { burstConfetti(scene, scene.clientWidth / 2, scene.clientHeight * 0.42, 60); } catch (e) {}
-  if (!await wait(2400)) return;
-  view.hidden = true;
 }
 
 /* =========================================================
@@ -4230,7 +4153,7 @@ function commitCurrentWinner() {
   addSystemMessage(msg); closeWinnerModal();
 }
 function closeWinnerModal() {
-  ['spin-thinice', 'spin-santavisit', 'spin-snowfight', 'spin-poppers', 'spin-plinko', 'spin-maze'].forEach((id) => { const v = document.getElementById(id); if (v) v.hidden = true; });
+  ['spin-santavisit', 'spin-snowfight', 'spin-poppers', 'spin-plinko', 'spin-maze', 'spin-snake'].forEach((id) => { const v = document.getElementById(id); if (v) v.hidden = true; });
   if (state.isSpinning) {
     spinCancel = true;
     if (cardsCancelFn) cardsCancelFn();

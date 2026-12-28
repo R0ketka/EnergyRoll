@@ -1,12 +1,12 @@
-/* EnergyRoll — мини-игры «Снежное плинко» и «Лабиринт с подарком».
+/* EnergyRoll — мини-игры «Снежное плинко», «Лабиринт с подарком» и «Снежная змейка».
    Победитель выбран заранее (pickWinner), игра только красиво приходит к нему. */
 'use strict';
 (function () {
   const css = document.createElement('style');
   css.textContent = `
-.modal-content.spinning:has(#spin-plinko:not([hidden])), .modal-content.spinning:has(#spin-maze:not([hidden])) { max-width: min(1100px, 96vw); max-height: 97vh; padding: 16px; }
-#spin-plinko, #spin-maze { width: 100%; max-width: 100%; }
-#plinko-scene, #maze-scene { width: 100%; }
+.modal-content.spinning:has(#spin-plinko:not([hidden])), .modal-content.spinning:has(#spin-maze:not([hidden])), .modal-content.spinning:has(#spin-snake:not([hidden])) { max-width: min(1100px, 96vw); max-height: 97vh; padding: 16px; }
+#spin-plinko, #spin-maze, #spin-snake { width: 100%; max-width: 100%; }
+#plinko-scene, #maze-scene, #snake-scene { width: 100%; }
 .ng-title { font-size: 22px; font-weight: 800; text-align: center; margin-bottom: 10px; color: #fff; }
 .ng-canvas { display: block; margin: 0 auto; width: 100%; max-width: calc((97vh - 110px) * 5 / 3); height: auto; border-radius: 16px; }`;
   document.head.appendChild(css);
@@ -200,5 +200,105 @@ async function playMaze(pool, winnerLogin, winnerName) {
   if (!await ngAnimate(game, DURATION, (t) => draw(t / DURATION, false))) return;
   draw(1, true);
   game.title.textContent = '🏆 Первым дошёл: ' + winnerName;
+  await ngFinish(game);
+}
+
+/* ---------- Снежная змейка ---------- */
+async function playSnake(pool, winnerLogin, winnerName) {
+  const game = ngSetup('spin-snake', 'snake-scene', '🐍 Снежная змейка');
+  if (!game) return;
+  const { ctx } = game;
+  const list = xgList(pool, winnerLogin, 15);
+  // игроки стоят по клеткам поля 5×3, чтобы ники не наезжали друг на друга
+  const cells = xgShuffle(Array.from({ length: 15 }, (_, i) => i));
+  const players = list.map((login, i) => ({
+    login, color: NG_COLORS[i % NG_COLORS.length], eatenAt: Infinity,
+    x: 130 + (cells[i] % 5) * 185 + secureRandomInt(70) - 35,
+    y: 120 + Math.floor(cells[i] / 5) * 180 + secureRandomInt(60) - 30,
+  }));
+  const winner = players.find((p) => p.login === winnerLogin);
+  const victims = xgShuffle(players.filter((p) => p !== winner));
+
+  // весь маршрут головы считаем заранее: точки, пройденная длина и время в каждой точке
+  const path = [{ x: -40, y: 300, len: 0, at: 0 }];
+  const goTo = (tx, ty, speed) => {
+    const from = path[path.length - 1];
+    const dist = Math.hypot(tx - from.x, ty - from.y) || 1;
+    const bend = (secureRandomInt(2) ? 1 : -1) * Math.min(110, dist * 0.3);
+    const mx = (from.x + tx) / 2 - ((ty - from.y) / dist) * bend, my = (from.y + ty) / 2 + ((tx - from.x) / dist) * bend;
+    const duration = Math.max(600, (dist / speed) * 1000);
+    for (let i = 1; i <= 40; i++) {
+      const k = i / 40, last = path[path.length - 1];
+      const x = (1 - k) * (1 - k) * from.x + 2 * (1 - k) * k * mx + k * k * tx;
+      const y = (1 - k) * (1 - k) * from.y + 2 * (1 - k) * k * my + k * k * ty;
+      path.push({ x, y, len: last.len + Math.hypot(x - last.x, y - last.y), at: from.at + duration * k });
+    }
+  };
+  victims.forEach((v, i) => { goTo(v.x, v.y, 380 + i * 22); v.eatenAt = path[path.length - 1].at; });
+  const last = path[path.length - 1];
+  const gap = Math.hypot(winner.x - last.x, winner.y - last.y) || 1;
+  goTo(winner.x - ((winner.x - last.x) / gap) * 58, winner.y - ((winner.y - last.y) / gap) * 58, 150);
+  const end = path[path.length - 1];
+
+  const pointAt = (len) => {
+    if (len <= 0) return { x: path[0].x + len, y: path[0].y };
+    let lo = 0, hi = path.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (path[mid].len < len) lo = mid + 1; else hi = mid; }
+    return path[lo];
+  };
+  const lengthAt = (t) => {
+    let lo = 0, hi = path.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (path[mid].at < t) lo = mid + 1; else hi = mid; }
+    if (!lo) return 0;
+    const a = path[lo - 1], b = path[lo];
+    return a.len + (b.len - a.len) * Math.min(1, (t - a.at) / (b.at - a.at || 1));
+  };
+
+  const draw = (t, shake, melt, done) => {
+    ctx.fillStyle = '#12331f'; ctx.fillRect(0, 0, 1000, 600);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const eaten = players.filter((p) => t >= p.eatenAt).length;
+    // змейка: хвост растёт с каждым съеденным
+    const len = lengthAt(t), parts = 5 + eaten * 2;
+    for (let i = parts - 1; i >= 0; i--) {
+      const at = pointAt(len - i * 17);
+      const r = (i ? 19 - (i / parts) * 9 : 24) * (1 - melt);
+      if (r > 0.5) ngCircle(ctx, at.x + (i ? 0 : shake), at.y, r, i % 2 ? '#d6e9fb' : '#f5faff');
+    }
+    if (melt < 0.6) {
+      const head = pointAt(len), back = pointAt(len - 14);
+      const a = Math.atan2(head.y - back.y, head.x - back.x), cos = Math.cos(a), sin = Math.sin(a);
+      ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath();
+      ctx.moveTo(head.x + shake + cos * 20, head.y + sin * 20); ctx.lineTo(head.x + shake + cos * 38, head.y + sin * 38); ctx.stroke();
+      ngCircle(ctx, head.x + shake + cos * 7 - sin * 9, head.y + sin * 7 + cos * 9, 4, '#14213d');
+      ngCircle(ctx, head.x + shake + cos * 7 + sin * 9, head.y + sin * 7 - cos * 9, 4, '#14213d');
+    }
+    players.forEach((p) => {
+      if (t >= p.eatenAt) {
+        const age = (t - p.eatenAt) / 700;
+        if (age < 1) { ctx.globalAlpha = 1 - age; ctx.font = '30px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('💥', p.x, p.y - age * 30); ctx.globalAlpha = 1; }
+        return;
+      }
+      const won = done && p === winner;
+      ngCircle(ctx, p.x, p.y, won ? 30 : 17, p.color);
+      const name = ngName(p.login, 14);
+      ctx.font = `700 ${won ? 30 : 19}px sans-serif`;
+      const w = ctx.measureText(name).width + 14, h = won ? 40 : 27, ly = p.y + (won ? 58 : 36);
+      ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(p.x - w / 2, ly - h / 2, w, h);
+      ctx.fillStyle = won ? '#ffd23f' : '#fff'; ctx.fillText(name, p.x, ly + 1);
+    });
+    ctx.font = '700 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#c0dd97';
+    ctx.fillText(`осталось ${players.length - eaten} из ${players.length}`, 982, 26);
+  };
+
+  draw(0, 0, 0, false);
+  await sleep(1500);
+  if (!await ngAnimate(game, end.at, (t) => draw(t, 0, 0, false))) return;
+  game.title.textContent = '😱 Съест или нет?!';
+  if (!await ngAnimate(game, 1600, (t) => draw(end.at, Math.sin(t / 30) * 5, 0, false))) return;
+  game.title.textContent = '💧 Змейка растаяла!';
+  if (!await ngAnimate(game, 1200, (t) => draw(end.at, 0, t / 1200, false))) return;
+  draw(end.at, 0, 1, true);
+  game.title.textContent = '🏆 Победитель: ' + winnerName;
   await ngFinish(game);
 }
