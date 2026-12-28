@@ -107,10 +107,8 @@
 .vip-shake.hard { animation: vip-bang .09s linear 10; }
 @keyframes vip-quake { 25% { transform: translate(-2px, 1px); } 75% { transform: translate(2px, -1px); } }
 @keyframes vip-bang { 25% { transform: translate(-12px, 6px); } 75% { transform: translate(11px, -7px); } }
-.vip-frost { inset: 0; box-shadow: inset 0 0 120px 45px rgba(190,230,255,.85); border: 3px solid rgba(230,246,255,.8); border-radius: 16px; animation: vip-fade 2.5s backwards; }
+.vip-sky { inset: 0; background: linear-gradient(180deg, rgba(3,6,28,.82) 0%, rgba(8,14,48,.35) 55%, rgba(3,6,28,.82) 100%); animation: vip-fade 1.5s backwards; }
 @keyframes vip-fade { from { opacity: 0; } }
-.vip-girl { right: 4%; bottom: 8px; width: 150px; animation: vip-side 1s ease-out backwards; }
-@keyframes vip-side { from { transform: translateX(260px); } }
 .vip-hack { left: 50%; top: 58px; width: min(420px, 80%); transform: translateX(-50%); padding: 12px 16px; border: 2px solid #6dffb0; border-radius: 10px; background: rgba(0,15,8,.85); color: #6dffb0; font: 700 18px monospace; text-align: center; }
 .vip-bar { height: 10px; margin-top: 8px; background: #12402a; border-radius: 6px; overflow: hidden; }
 .vip-bar i { display: block; height: 100%; width: 0; background: #6dffb0; transition: width 3.3s linear; }
@@ -120,7 +118,6 @@
 @keyframes vip-glitch { 25% { transform: translate(-9px, 3px); filter: hue-rotate(90deg); } 60% { transform: translate(8px, -4px); filter: invert(1); } }`;
   document.head.appendChild(css);
 
-  const GIRL = '<svg viewBox="0 0 100 150" width="100%"><path d="M50 58 16 142H84Z" fill="#5ab4f5"/><path d="M50 58 43 142H57Z" fill="#fff"/><rect x="14" y="136" width="72" height="11" rx="5" fill="#fff"/><path d="M34 74 12 104M66 74 88 56" stroke="#5ab4f5" stroke-width="11" stroke-linecap="round"/><circle cx="12" cy="106" r="7" fill="#fff"/><circle cx="90" cy="53" r="7" fill="#fff"/><circle cx="50" cy="40" r="19" fill="#ffd9bf"/><path d="M31 40q-4 34 4 54 8-4 6-14-6-18-1-38Z" fill="#f2c14e"/><circle cx="43" cy="41" r="2.5" fill="#223"/><circle cx="57" cy="41" r="2.5" fill="#223"/><path d="M43 50q7 6 14 0" stroke="#c0392b" stroke-width="2.5" fill="none"/><path d="M29 30Q50-2 71 30Z" fill="#5ab4f5"/><rect x="28" y="25" width="44" height="9" rx="4" fill="#fff"/><circle cx="50" cy="9" r="6" fill="#fff"/></svg>';
   const ROBOT = '<svg viewBox="0 0 100 150" width="100%"><circle cx="50" cy="116" r="32" fill="#eef6ff" stroke="#6dffb0" stroke-width="3"/><circle cx="50" cy="73" r="23" fill="#eef6ff" stroke="#6dffb0" stroke-width="3"/><rect x="28" y="22" width="44" height="34" rx="9" fill="#2f4a40" stroke="#6dffb0" stroke-width="3"/><path d="M50 22V8" stroke="#6dffb0" stroke-width="4"/><circle cx="50" cy="7" r="5" fill="#ff4d5e"/><circle cx="40" cy="36" r="6" fill="#6dffb0"/><circle cx="60" cy="36" r="6" fill="#6dffb0"/><path d="M39 47h22" stroke="#6dffb0" stroke-width="3"/><path d="M28 72 6 54M72 72l22-18" stroke="#8fa89d" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="70" r="4" fill="#222"/><circle cx="50" cy="84" r="4" fill="#222"/><circle cx="50" cy="112" r="5" fill="#222"/></svg>';
 
   let overlay = null, raf = 0, timers = [];
@@ -132,13 +129,26 @@
   const add = (cls, html, text) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; if (text) d.textContent = text; overlay.appendChild(d); return d; };
   const later = (ms, fn) => timers.push(setTimeout(() => { if (overlay && !spinCancel) fn(); }, ms));
 
-  // частицы на холсте: огонь, метель или зелёный код
+  // частицы на холсте: огонь, северное сияние или зелёный код
+  let formName = null;
   function particles(kind) {
     const canvas = document.createElement('canvas'); overlay.prepend(canvas);
     const W = canvas.width = scene.clientWidth, H = canvas.height = scene.clientHeight;
     const ctx = canvas.getContext('2d');
     let items = [], last = null, nextBoom = 0;
-    if (kind === 'snow') items = Array.from({ length: 190 }, () => ({ a: Math.random() * 6.28, d: 40 + Math.random() * W * 0.55, s: 0.6 + Math.random(), r: 2 + Math.random() * 4 }));
+    let form = 0;
+    if (kind === 'aurora') {
+      items = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 30 + Math.random() * 70, r: 1 + Math.random() * 2.2, p: Math.random() * 6 }));
+      // звёзды складываются в ник: берём точки из отрисованного текста
+      formName = (name) => {
+        const off = document.createElement('canvas'); off.width = W; off.height = 90;
+        const o = off.getContext('2d'); o.font = '900 60px sans-serif'; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillStyle = '#fff'; o.fillText(name, W / 2, 45, W - 30);
+        const data = o.getImageData(0, 0, W, 90).data, points = [];
+        for (let y = 0; y < 90; y += 4) for (let x = 0; x < W; x += 4) if (data[(y * W + x) * 4 + 3] > 128) points.push([x, y + H - 130]);
+        items = points.map(([tx, ty]) => ({ x: Math.random() * W, y: Math.random() * H * 0.6, tx, ty, r: 2.3, p: Math.random() * 6 }));
+        form = 1;
+      };
+    }
     if (kind === 'code') items = Array.from({ length: Math.ceil(W / 18) }, (_, i) => ({ x: i * 18 + 4, y: -Math.random() * H, v: 180 + Math.random() * 320 }));
     const step = (t) => {
       if (!overlay || spinCancel || !scene.offsetParent) return stop();
@@ -161,9 +171,26 @@
         ctx.globalCompositeOperation = 'lighter';
         items.forEach((p) => { p.life -= dt * 1.3; p.x += p.vx * dt; p.y += p.vy * dt; if (p.life <= 0) return; ctx.fillStyle = `hsla(${p.life * 52},100%,55%,${p.life * 0.55})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, 6.283); ctx.fill(); });
         ctx.globalCompositeOperation = 'source-over';
-      } else if (kind === 'snow') {
-        ctx.fillStyle = 'rgba(255,255,255,.85)';
-        items.forEach((p) => { p.a += dt * p.s * 1.7; ctx.beginPath(); ctx.arc(W / 2 + Math.cos(p.a) * p.d, H / 2 + Math.sin(p.a) * p.d * 0.5 + Math.sin(p.a * 3) * 14, p.r, 0, 6.283); ctx.fill(); });
+      } else if (kind === 'aurora') {
+        ctx.globalCompositeOperation = 'lighter';
+        [[140, 0.14, 0], [165, 0.24, 2], [275, 0.32, 4]].forEach(([hue, level, shift]) => {
+          for (let x = 0; x < W; x += 7) {
+            const top = H * level + Math.sin(x / 95 + t / 800 + shift) * 32 + Math.sin(x / 41 - t / 530) * 13;
+            const len = 90 + Math.sin(x / 57 + t / 650 + shift) * 45;
+            const g = ctx.createLinearGradient(0, top - len, 0, top + 26);
+            g.addColorStop(0, `hsla(${hue},100%,60%,0)`); g.addColorStop(0.75, `hsla(${hue},100%,60%,.34)`); g.addColorStop(1, `hsla(${hue},100%,60%,0)`);
+            ctx.fillStyle = g; ctx.fillRect(x, top - len, 7, len + 26);
+          }
+        });
+        ctx.globalCompositeOperation = 'source-over';
+        items.forEach((p) => {
+          if (form) { const k = Math.min(1, dt * 3.2); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; }
+          else {
+            p.y += p.v * dt; p.x -= p.v * dt * 0.4; if (p.y > H) { p.y = -5; p.x = Math.random() * W * 1.3; }
+            ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.v * 0.12, p.y - p.v * 0.3); ctx.stroke();
+          }
+          ctx.fillStyle = `rgba(255,255,255,${0.75 + Math.sin(t / 160 + p.p) * 0.25})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+        });
       } else {
         ctx.font = '700 16px monospace';
         items.forEach((c) => { c.y += c.v * dt; if (c.y > H + 220) c.y = -40; for (let k = 0; k < 11; k++) { ctx.fillStyle = `rgba(109,255,176,${(1 - k / 11) * 0.6})`; ctx.fillText(Math.random() < 0.5 ? '0' : '1', c.x, c.y - k * 18); } });
@@ -183,9 +210,9 @@
         particles('fire');
       },
     },
-    nrg_bain_ua: {
-      spin: () => { add('vip-frost'); particles('snow'); },
-      end: (name) => { add('vip-girl', GIRL); add('vip-title', '', '❄ ' + name + ' ❄').style.textShadow = '0 0 22px #4fc3ff, 0 4px 10px #000'; },
+    nrg_bain_ua: { // «северное сияние»
+      spin: () => { add('vip-sky'); particles('aurora'); },
+      end: (name) => { if (formName) formName(name); },
     },
     b0thot1: {
       spin: () => {

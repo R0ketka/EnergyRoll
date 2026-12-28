@@ -235,10 +235,7 @@ async function playSnake(pool, winnerLogin, winnerName) {
     }
   };
   victims.forEach((v, i) => { goTo(v.x, v.y, 380 + i * 22); v.eatenAt = path[path.length - 1].at; });
-  const last = path[path.length - 1];
-  const gap = Math.hypot(winner.x - last.x, winner.y - last.y) || 1;
-  goTo(winner.x - ((winner.x - last.x) / gap) * 58, winner.y - ((winner.y - last.y) / gap) * 58, 150);
-  const end = path[path.length - 1];
+  const end = path[path.length - 1]; // здесь съеден последний соперник
 
   const pointAt = (len) => {
     if (len <= 0) return { x: path[0].x + len, y: path[0].y };
@@ -254,7 +251,7 @@ async function playSnake(pool, winnerLogin, winnerName) {
     return a.len + (b.len - a.len) * Math.min(1, (t - a.at) / (b.at - a.at || 1));
   };
 
-  const draw = (t, shake, melt, done) => {
+  const draw = (t, melt, done) => {
     ctx.fillStyle = '#12331f'; ctx.fillRect(0, 0, 1000, 600);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const eaten = players.filter((p) => t >= p.eatenAt).length;
@@ -262,16 +259,16 @@ async function playSnake(pool, winnerLogin, winnerName) {
     const len = lengthAt(t), parts = 5 + eaten * 2;
     for (let i = parts - 1; i >= 0; i--) {
       const at = pointAt(len - i * 17);
-      const r = (i ? 19 - (i / parts) * 9 : 24) * (1 - melt);
-      if (r > 0.5) ngCircle(ctx, at.x + (i ? 0 : shake), at.y, r, i % 2 ? '#d6e9fb' : '#f5faff');
+      const r = melt ? 0 : (i ? 19 - (i / parts) * 9 : 24);
+      if (r) ngCircle(ctx, at.x, at.y, r, i % 2 ? '#d6e9fb' : '#f5faff');
     }
-    if (melt < 0.6) {
+    if (!melt) {
       const head = pointAt(len), back = pointAt(len - 14);
       const a = Math.atan2(head.y - back.y, head.x - back.x), cos = Math.cos(a), sin = Math.sin(a);
       ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath();
-      ctx.moveTo(head.x + shake + cos * 20, head.y + sin * 20); ctx.lineTo(head.x + shake + cos * 38, head.y + sin * 38); ctx.stroke();
-      ngCircle(ctx, head.x + shake + cos * 7 - sin * 9, head.y + sin * 7 + cos * 9, 4, '#14213d');
-      ngCircle(ctx, head.x + shake + cos * 7 + sin * 9, head.y + sin * 7 - cos * 9, 4, '#14213d');
+      ctx.moveTo(head.x + cos * 20, head.y + sin * 20); ctx.lineTo(head.x + cos * 38, head.y + sin * 38); ctx.stroke();
+      ngCircle(ctx, head.x + cos * 7 - sin * 9, head.y + sin * 7 + cos * 9, 4, '#14213d');
+      ngCircle(ctx, head.x + cos * 7 + sin * 9, head.y + sin * 7 - cos * 9, 4, '#14213d');
     }
     players.forEach((p) => {
       if (t >= p.eatenAt) {
@@ -291,14 +288,11 @@ async function playSnake(pool, winnerLogin, winnerName) {
     ctx.fillText(`осталось ${players.length - eaten} из ${players.length}`, 982, 26);
   };
 
-  draw(0, 0, 0, false);
+  draw(0, 0, false);
   await sleep(1500);
-  if (!await ngAnimate(game, end.at, (t) => draw(t, 0, 0, false))) return;
-  game.title.textContent = '😱 Съест или нет?!';
-  if (!await ngAnimate(game, 1600, (t) => draw(end.at, Math.sin(t / 30) * 5, 0, false))) return;
-  game.title.textContent = '💧 Змейка растаяла!';
-  if (!await ngAnimate(game, 1200, (t) => draw(end.at, 0, t / 1200, false))) return;
-  draw(end.at, 0, 1, true);
+  if (!await ngAnimate(game, end.at, (t) => draw(t, 0, false))) return;
+  // змейка просто исчезает, на поле остаётся победитель
+  draw(end.at + 700, 1, true); // +700 мс — чтобы не остался след от взрыва
   game.title.textContent = '🏆 Победитель: ' + winnerName;
   await ngFinish(game);
 }
