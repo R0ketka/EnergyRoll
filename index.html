@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EnergyRoll ⚡</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=1239">
+  <link rel="stylesheet" href="style.css?v=1240">
 </head>
 <body>
   <header>
@@ -198,6 +198,16 @@
           <button class="minigame-item" data-mode="santavisit">
             <span class="minigame-icon">🛷</span>
             <div class="minigame-info"><div class="minigame-title">Дед Мороз в гости</div></div>
+            <span class="minigame-check">✓</span>
+          </button>
+          <button class="minigame-item" data-mode="plinko">
+            <span class="minigame-icon">⚪</span>
+            <div class="minigame-info"><div class="minigame-title">Снежное плинко</div></div>
+            <span class="minigame-check">✓</span>
+          </button>
+          <button class="minigame-item" data-mode="maze">
+            <span class="minigame-icon">🎁</span>
+            <div class="minigame-info"><div class="minigame-title">Лабиринт</div></div>
             <span class="minigame-check">✓</span>
           </button>
 
@@ -489,6 +499,14 @@
 
         <div class="spin-view" id="spin-thinice" hidden>
           <div id="thinice-scene"></div>
+        </div>
+
+        <div class="spin-view" id="spin-plinko" hidden>
+          <div id="plinko-scene"></div>
+        </div>
+
+        <div class="spin-view" id="spin-maze" hidden>
+          <div id="maze-scene"></div>
         </div>
 
         <div class="spin-view" id="spin-santavisit" hidden>
@@ -1021,14 +1039,15 @@
     </div>
   </div>
 
-  <script src="config.js?v=1239"></script>
-  <script src="auth.js?v=1239"></script>
-  <script src="winner-info.js?v=1239"></script>
-  <script src="app.js?v=1239"></script>
-  <script src="labels.js?v=1239"></script>
-  <script src="telegram.js?v=1239"></script>
-  <script src="weekly.js?v=1239"></script>
-  <script src="newyear.js?v=1239"></script>
-  <script src="dev-mode.js?v=1239"></script>
+  <script src="config.js?v=1240"></script>
+  <script src="auth.js?v=1240"></script>
+  <script src="winner-info.js?v=1240"></script>
+  <script src="app.js?v=1240"></script>
+  <script src="newgames.js?v=1240"></script>
+  <script src="labels.js?v=1240"></script>
+  <script src="telegram.js?v=1240"></script>
+  <script src="weekly.js?v=1240"></script>
+  <script src="newyear.js?v=1240"></script>
+  <script src="dev-mode.js?v=1240"></script>
 </body>
 </html>
