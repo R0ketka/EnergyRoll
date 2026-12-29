@@ -128,6 +128,26 @@
     star(19, '#f0dcae'); star(14, '#5a3214'); star(10, '#050201');
   }
 
+  /* попавший плакат темнеет один раз, а не фильтром в каждом кадре */
+  function darken(img) {
+    const x = img.getContext('2d');
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(12,8,6,.52)'; x.fillRect(0, 0, img.width, img.height);
+    x.globalCompositeOperation = 'source-over';
+  }
+  function paintShadow(w, h) {
+    const c = make(w + 80, h + 80), x = c.getContext('2d');
+    x.shadowColor = 'rgba(0,0,0,.65)'; x.shadowBlur = 24; x.shadowOffsetX = 2000; x.fillRect(40 - 2000, 40, w, h);
+    return c;
+  }
+  // круговое затемнение в половинном разрешении
+  function paintLight(cy, r0, r1, stops) {
+    const c = make(W / 2, H / 2), x = c.getContext('2d');
+    const g = x.createRadialGradient(W / 4, cy / 2, r0 / 2, W / 4, H / 4, r1 / 2);
+    stops.forEach(([at, color]) => g.addColorStop(at, color));
+    x.fillStyle = g; x.fillRect(0, 0, W / 2, H / 2);
+    return c;
+  }
+
   /* ---------- звук ---------- */
   function makeSound() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -143,18 +163,20 @@
     let file = null;
     fetch('shot.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && ac.decodeAudioData(b)).then((b) => { file = b || null; }).catch(() => {});
 
+    // выстрел идёт через мягкий фильтр, чтобы не было звона
+    const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 1500; soft.Q.value = 0.4; soft.connect(out);
     const hiss = (type, f0, f1, vol, dur, when = 0, wet = false) => {
       const t = ac.currentTime + when, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
       s.buffer = noise; f.type = type;
       f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      s.connect(f); f.connect(g); g.connect(out); if (wet) g.connect(echo);
+      g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      s.connect(f); f.connect(g); g.connect(soft); if (wet) g.connect(echo);
       s.start(t, Math.random()); s.stop(t + dur);
     };
     const tone = (type, f0, f1, vol, dur, when = 0) => {
       const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
       o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(out); o.start(t); o.stop(t + dur);
     };
     // ветер
@@ -167,14 +189,13 @@
       shot() {
         if (file) { const s = ac.createBufferSource(); s.buffer = file; s.connect(out); s.start(); }
         else {
-          hiss('highpass', 2500, 1800, 1.3, 0.05);           // щелчок выстрела
-          hiss('lowpass', 7000, 250, 1.5, 0.45, 0, true);    // раскат
-          tone('sine', 170, 38, 1.2, 0.3);                   // удар
+          hiss('lowpass', 1600, 110, 1.6, 0.6, 0, true);     // глухой раскат
+          tone('sine', 120, 32, 1.5, 0.45);                  // низкий удар
+          hiss('lowpass', 500, 90, 0.9, 0.9, 0.02, true);    // гул
         }
-        hiss('bandpass', 1400, 500, 0.7, 0.12, 0.07);        // треск дерева
-        if (Math.random() < 0.35) tone('triangle', 2600, 700, 0.12, 0.5, 0.09); // рикошет
+        hiss('bandpass', 600, 280, 0.45, 0.1, 0.08);         // стук по дереву
       },
-      cock() { hiss('bandpass', 3200, 2600, 0.5, 0.035); hiss('bandpass', 2100, 1700, 0.6, 0.05, 0.13); },
+      cock() { hiss('bandpass', 1300, 1000, 0.45, 0.04); hiss('bandpass', 900, 700, 0.55, 0.06, 0.13); },
       beat() { tone('sine', 75, 40, 0.9, 0.18); tone('sine', 65, 36, 0.6, 0.18, 0.24); },
       chord() { [146.8, 220, 293.7, 370].forEach((f, i) => { tone('sawtooth', f, f * 0.995, 0.05, 2.6, i * 0.09); tone('triangle', f * 2, f * 2, 0.07, 2.2, i * 0.09); }); },
       close() { try { ac.close(); } catch (e) {} },
@@ -187,8 +208,8 @@
     if (!view || !scene) return;
     document.querySelectorAll('#modal-spin > .spin-view').forEach((v) => { v.hidden = true; });
     view.hidden = false; scene.innerHTML = '';
-    const canvas = make(W, H); canvas.className = 'west-canvas'; scene.append(canvas);
-    const ctx = canvas.getContext('2d');
+    const canvas = make(W * 0.8, H * 0.8); canvas.className = 'west-canvas'; scene.append(canvas);
+    const ctx = canvas.getContext('2d', { alpha: false });
     const runId = ++ngRunId;
     const alive = () => runId === ngRunId && !spinCancel;
     const sound = makeSound();
@@ -210,12 +231,13 @@
     const victims = xgShuffle(posters.filter((p) => p !== winner));
 
     const wall = paintWall();
-    const grain = make(400, 225), gx = grain.getContext('2d');
-    for (let i = 0; i < 2200; i++) { gx.fillStyle = Math.random() < 0.5 ? 'rgba(255,240,210,.12)' : 'rgba(0,0,0,.2)'; gx.fillRect(rnd(0, 400), rnd(0, 225), 1, 1); }
+    const shadow = paintShadow(pw, ph);
+    const vignette = paintLight(H * 0.42, H * 0.2, W * 0.62, [[0, 'rgba(255,170,70,.08)'], [0.55, 'rgba(40,15,0,.22)'], [1, 'rgba(0,0,0,.85)']]);
+    const spot = paintLight(H / 2, 170, 640, [[0, 'rgba(255,200,110,.14)'], [0.45, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.85)']]);
 
     const cam = { x: W / 2, y: H / 2, z: 1 }, goal = { x: W / 2, y: H / 2, z: 1 };
     let parts = [], flash = 0, shake = 0, dim = 0, finale = 0, caption = 'Все в розыске…', last = null;
-    const dust = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(0.8, 2.6), v: rnd(6, 24) }));
+    const dust = Array.from({ length: 25 }, () => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(0.8, 2.6), v: rnd(6, 24) }));
     const look = (p, z) => { goal.x = p ? p.x : W / 2; goal.y = p ? p.y + ph / 2 : H / 2; goal.z = z; };
 
     const draw = (now) => {
@@ -226,6 +248,7 @@
       flash = Math.max(0, flash - dt * 5); shake = Math.max(0, shake - dt * 3.2);
       if (finale) finale = Math.min(1, finale + dt * 0.8);
 
+      ctx.setTransform(0.8, 0, 0, 0.8, 0, 0);
       ctx.save();
       const hw = W / 2 / cam.z, hh = H / 2 / cam.z;
       // в финале камера встаёт точно на победителя, даже если его плакат с краю
@@ -233,7 +256,13 @@
       const vx = clx + (cam.x - clx) * finale, vy = cly + (cam.y - cly) * finale;
       ctx.translate(W / 2 + rnd(-1, 1) * shake * 22, H / 2 + rnd(-1, 1) * shake * 22);
       ctx.scale(cam.z, cam.z); ctx.translate(-vx, -vy);
-      for (const ox of [-1, 0, 1]) for (const oy of [-1, 0, 1]) ctx.drawImage(wall, ox * (W + 26) - 15, oy * (H + 26) - 15, W + 30, H + 30);
+      // стена; соседние куски рисуются, только когда попадают в кадр
+      for (const ox of [-1, 0, 1]) for (const oy of [-1, 0, 1]) {
+        const wx = ox * W - 15, wy = oy * H - 15;
+        if (wx + W + 30 <= vx - hw - 25 || wx >= vx + hw + 25 || wy + H + 30 <= vy - hh - 25 || wy >= vy + hh + 25) continue;
+        if ((ox || oy) && Math.abs(vx - W / 2) + hw <= W / 2 && Math.abs(vy - H / 2) + hh <= H / 2 && !shake) continue;
+        ctx.drawImage(wall, wx, wy, W + 30, H + 30);
+      }
 
       for (const p of posters) {
         let rot = p.rot, drop = 0;
@@ -244,10 +273,8 @@
         }
         ctx.save();
         ctx.translate(p.x - p.side * pw * 0.42, p.y + 14 + drop); ctx.rotate(rot); ctx.translate(p.side * pw * 0.42, -14);
-        ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
-        if (p.hit !== null) ctx.filter = 'brightness(.5) saturate(.7)';
+        ctx.drawImage(shadow, -pw / 2 - 40, -28);
         ctx.drawImage(p.img, -pw / 2, 0);
-        ctx.shadowColor = 'transparent'; ctx.filter = 'none';
         for (const s of p.hit === null ? [-1, 1] : [-p.side]) {
           ctx.fillStyle = '#1d1815'; ctx.beginPath(); ctx.arc(s * pw * 0.42, 14, 6.5, 0, 7); ctx.fill();
           ctx.fillStyle = 'rgba(255,240,220,.45)'; ctx.beginPath(); ctx.arc(s * pw * 0.42 - 2, 12, 2, 0, 7); ctx.fill();
@@ -267,20 +294,13 @@
       ctx.restore();
 
       // свет: тёплое пятно и тени по краям
-      const lamp = 1 + Math.sin(now / 210) * 0.012 + Math.sin(now / 77) * 0.008;
-      const v = ctx.createRadialGradient(W / 2, H * 0.42, H * 0.2 * lamp, W / 2, H / 2, W * 0.62);
-      v.addColorStop(0, 'rgba(255,170,70,.08)'); v.addColorStop(0.55, 'rgba(40,15,0,.22)'); v.addColorStop(1, `rgba(0,0,0,${0.8 + dim * 0.15})`);
-      ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-      if (finale) {
-        const s = ctx.createRadialGradient(W / 2, H / 2, 170, W / 2, H / 2, 640);
-        s.addColorStop(0, `rgba(255,200,110,${0.14 * finale})`); s.addColorStop(0.45, 'rgba(0,0,0,0)'); s.addColorStop(1, `rgba(0,0,0,${0.85 * finale})`);
-        ctx.fillStyle = s; ctx.fillRect(0, 0, W, H);
-      }
+      ctx.drawImage(vignette, 0, 0, W, H);
+      if (dim) { ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(0, 0, W, H); }
+      if (finale) { ctx.globalAlpha = finale; ctx.drawImage(spot, 0, 0, W, H); ctx.globalAlpha = 1; }
       for (const m of dust) {
         m.x += m.v * dt; m.y += Math.sin(now / 900 + m.r * 9) * 8 * dt; if (m.x > W) m.x = -5;
         ctx.fillStyle = 'rgba(255,215,150,.22)'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill();
       }
-      ctx.drawImage(grain, -rnd(0, 60), -rnd(0, 40), W + 80, H + 50);
       if (flash) { ctx.fillStyle = `rgba(255,225,160,${flash * 0.75})`; ctx.fillRect(0, 0, W, H); }
       // киношные чёрные полосы и подпись
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, BAR); ctx.fillRect(0, H - BAR, W, BAR);
@@ -294,7 +314,7 @@
     const shoot = (p) => {
       p.hx = pw * rnd(0.3, 0.7); p.hy = ph * rnd(0.3, 0.6); p.side = Math.random() < 0.5 ? -1 : 1;
       const x = p.x - pw / 2 + p.hx, y = p.y + p.hy;
-      punch(p, p.hx, p.hy); p.hit = performance.now();
+      punch(p, p.hx, p.hy); darken(p.img); p.hit = performance.now();
       sound.shot(); flash = 1; shake = 1;
       for (let i = 0; i < 34; i++) {
         const a = rnd(0, Math.PI * 2), s = rnd(90, 620), life = rnd(0.4, 1.1);
