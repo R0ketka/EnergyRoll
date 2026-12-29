@@ -24,7 +24,7 @@
 #sw-spin { width: 100%; max-width: 320px; padding: 14px; font-size: 16px; }
 .sw-label { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); }
 .sw-sites { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.sw-site { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none; }
+.sw-site { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,.06); color: #fff; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none; }
 .sw-site.on { border-color: var(--accent); background: var(--bg-glow-1); }
 .sw-site.done { opacity: .4; text-decoration: line-through; }
 .sw-site img { width: 20px; height: 20px; border-radius: 5px; margin-left: auto; }
