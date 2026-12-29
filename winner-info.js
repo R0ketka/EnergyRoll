@@ -174,9 +174,12 @@ function renderInfo({ wins, rerolls, offline }) {
   } else winHead.textContent = '✅ Раньше не выпадал';
   p.appendChild(winHead);
   wins.forEach((w) => {
-    const row = el('div', 'winner-info-item');
+    // за баллы: пока сервер не обновлён, признак берётся из списка победителей в этом браузере
+    const points = w.forPoints || (cfg.getLocalWinners() || []).some((l) => l && l.forPoints && String(l.id) === String(w.id));
+    const row = el('div', 'winner-info-item' + (points ? ' points' : ''));
     const top = el('div', 'winner-info-line');
     top.appendChild(el('span', 'winner-info-date', when(w.createdAt)));
+    if (points) top.appendChild(el('span', 'winner-info-tag points', '💎 за баллы'));
     if (w._local) top.appendChild(el('span', 'winner-info-tag', 'не в базе'));
     row.appendChild(top);
     const meta = el('div', 'winner-info-line');
