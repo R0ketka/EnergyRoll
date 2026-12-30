@@ -2663,9 +2663,10 @@ async function playPubg(pool, winnerLogin, winnerName) {
   // Зона сжимается до конца (без пунктира): все бегут к аирдропу, один не успевает — его и накрывает
   info('⚠ Зона закрывается — бегите к аирдропу!');
   const zf = form.find((f) => f.p === Zp);
-  const SHIFT = 30, Rend = 52;
-  const zEnd = zf ? { cx: D.x - Math.cos(zf.a) * SHIFT, cy: D.y - Math.sin(zf.a) * SHIFT, r: Rend } : { cx: D.x, cy: D.y, r: Rend };
-  const runners = form.map((f) => ({ ...f, from: FD, to: f.p === Zp ? 52 : 38 }));
+  // центр зоны всё время на аирдропе: двое встают вплотную к ящику, третий отстаёт и остаётся за кругом
+  const Rend = 54;
+  const zEnd = { cx: D.x, cy: D.y, r: Rend };
+  const runners = form.map((f) => ({ ...f, from: FD, to: f.p === Zp ? 63 : 38 }));
   runners.forEach((r) => { r.p.el.style.transition = 'none'; r.p.el.classList.add('running'); });
   await new Promise((resolve) => {
     const t0 = performance.now(); const MS = 3400; let zDead = false;
