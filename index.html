@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EnergyRoll ⚡</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=1262">
+  <link rel="stylesheet" href="style.css?v=1263">
 </head>
 <body>
   <header>
@@ -205,9 +205,9 @@
             <div class="minigame-info"><div class="minigame-title">Лабиринт</div></div>
             <span class="minigame-check">✓</span>
           </button>
-          <button class="minigame-item" data-mode="upgrade">
-            <span class="minigame-icon">⬆️</span>
-            <div class="minigame-info"><div class="minigame-title">Апгрейд</div></div>
+          <button class="minigame-item" data-mode="snake">
+            <span class="minigame-icon">🐍</span>
+            <div class="minigame-info"><div class="minigame-title">Снежная змейка</div></div>
             <span class="minigame-check">✓</span>
           </button>
           <button class="minigame-item" data-mode="wanted">
@@ -215,9 +215,14 @@
             <div class="minigame-info"><div class="minigame-title">Дикий Запад</div></div>
             <span class="minigame-check">✓</span>
           </button>
-          <button class="minigame-item" data-mode="snake">
-            <span class="minigame-icon">🐍</span>
-            <div class="minigame-info"><div class="minigame-title">Снежная змейка</div></div>
+          <button class="minigame-item" data-mode="upgrade">
+            <span class="minigame-icon">⬆️</span>
+            <div class="minigame-info"><div class="minigame-title">Апгрейд</div></div>
+            <span class="minigame-check">✓</span>
+          </button>
+          <button class="minigame-item" data-mode="trafficlight">
+            <span class="minigame-icon">🚦</span>
+            <div class="minigame-info"><div class="minigame-title">Светофор</div></div>
             <span class="minigame-check">✓</span>
           </button>
 
@@ -517,6 +522,10 @@
 
         <div class="spin-view" id="spin-snake" hidden>
           <div id="snake-scene"></div>
+        </div>
+
+        <div class="spin-view" id="spin-trafficlight" hidden>
+          <div id="trafficlight-scene"></div>
         </div>
 
         <div class="spin-view" id="spin-upgrade" hidden>
@@ -1057,22 +1066,23 @@
     </div>
   </div>
 
-  <script src="config.js?v=1262"></script>
-  <script src="auth.js?v=1262"></script>
-  <script src="winner-info.js?v=1262"></script>
-  <script src="app.js?v=1262"></script>
-  <script src="newgames.js?v=1262"></script>
-  <script src="west.js?v=1262"></script>
-  <script src="upgrade.js?v=1262"></script>
-  <script src="cases.js?v=1262"></script>
-  <script src="labels.js?v=1262"></script>
-  <script src="telegram.js?v=1262"></script>
-  <script src="weekly.js?v=1262"></script>
-  <script src="sitewheel.js?v=1262"></script>
-  <script src="vipbg.js?v=1262"></script>
-  <script src="quiz.js?v=1262"></script>
-  <script src="vote.js?v=1262"></script>
-  <script src="newyear.js?v=1262"></script>
-  <script src="dev-mode.js?v=1262"></script>
+  <script src="config.js?v=1263"></script>
+  <script src="auth.js?v=1263"></script>
+  <script src="winner-info.js?v=1263"></script>
+  <script src="app.js?v=1263"></script>
+  <script src="newgames.js?v=1263"></script>
+  <script src="west.js?v=1263"></script>
+  <script src="upgrade.js?v=1263"></script>
+  <script src="trafficlight.js?v=1263"></script>
+  <script src="cases.js?v=1263"></script>
+  <script src="labels.js?v=1263"></script>
+  <script src="telegram.js?v=1263"></script>
+  <script src="weekly.js?v=1263"></script>
+  <script src="sitewheel.js?v=1263"></script>
+  <script src="vipbg.js?v=1263"></script>
+  <script src="quiz.js?v=1263"></script>
+  <script src="vote.js?v=1263"></script>
+  <script src="newyear.js?v=1263"></script>
+  <script src="dev-mode.js?v=1263"></script>
 </body>
 </html>
