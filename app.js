@@ -2531,6 +2531,7 @@ async function playPubg(pool, winnerLogin, winnerName) {
   // Точки приземления: тройка финалистов — рядом с будущим аирдропом, остальные по острову (часть — у городов)
   let D = { x: 320, y: 320 };
   for (let i = 0; i < 300; i++) { const a = rnd(0, 6.283), r = rnd(30, 130); const x = 320 + Math.cos(a) * r, y = 320 + Math.sin(a) * r; if (world.inside(x, y, 0.6)) { D = { x, y }; break; } }
+  setZone(D.x, D.y, 600);   // все круги с одним центром: зона только сужается и ничего не открывает обратно
   const spots = []; const farEnough = (x, y, md) => spots.every((s) => Math.hypot(s.x - x, s.y - y) >= md);
   const nearD = (rmin, rmax) => { for (let i = 0; i < 300; i++) { const a = rnd(0, 6.283), r = rnd(rmin, rmax); const x = D.x + Math.cos(a) * r, y = D.y + Math.sin(a) * r; if (world.inside(x, y, 0.86) && farEnough(x, y, 55)) return { x, y }; } return { x: D.x + rnd(-40, 40), y: D.y + rnd(-40, 40) }; };
   [W, Zp, Sp].forEach((p) => { if (p) { p.land = nearD(60, 125); spots.push(p.land); } });
@@ -2577,7 +2578,7 @@ async function playPubg(pool, winnerLogin, winnerName) {
 
   // ===== 3. Сужение зоны: 3–5 этапов, последний — финал у аирдропа =====
   const P = 4 + Math.floor(Math.random() * 2);   // 4–5 этапов — игроки выбывают постепенно
-  let prevR = 470;
+  let prevR = 600;
   const runTarget = (p, c, R) => {
     const dx = c.cx - p.x, dy = c.cy - p.y; const d = Math.hypot(dx, dy) || 1;
     if (d > R - 6) { const need = d - (R - 14 - Math.random() * 8); const mv = need * (p.role ? 1 : 0.35 + Math.random() * 0.5); return { x: p.x + dx / d * mv, y: p.y + dy / d * mv, out: !p.role }; }
@@ -2597,7 +2598,7 @@ async function playPubg(pool, winnerLogin, winnerName) {
       airdropEl.style.left = (D.x / S * 100) + '%'; airdropEl.style.top = (D.y / S * 100) + '%'; airdropEl.classList.add('show');
       setTimeout(() => { if (alive()) airdropEl.classList.add('landed'); }, 2200); feedLine('📦', '', 'Аирдроп приземлился!');
     }
-    const t = k / P * 0.9; const c = { cx: 320 + (D.x - 320) * t, cy: 320 + (D.y - 320) * t };
+    const c = { cx: D.x, cy: D.y };
     const np = players.filter((p) => p.alive && !p.role).map((p) => ({ p, d: Math.hypot(p.x - c.cx, p.y - c.cy) })).sort((a, b) => a.d - b.d);
     const keep = Math.min(np.length, target + Math.ceil((np.length - target) * 0.5));   // половину «лишних» забирает зона, остальных — перестрелки
     let R = keep > 0 ? np[Math.min(keep, np.length) - 1].d + 10 : 90;
