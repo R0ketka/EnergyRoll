@@ -1054,7 +1054,7 @@ function fillWinnerInfo(login) {
    МИНИ-ИГРЫ
    ========================================================= */
 function initMinigames() {
-  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers', 'snowfight', 'santavisit', 'plinko', 'maze', 'snake', 'wanted'];
+  const known = ['instant', 'roulette', 'drum', 'case', 'cards', 'wheel', 'bingo', 'hotpotato', 'laser', 'zeus', 'elevator', 'spotlight', 'clock', 'claw', 'pubg', 'darkshot', 'catchlight', 'bomb', 'santa', 'snowman', 'sledrace', 'yolka', 'poppers', 'snowfight', 'santavisit', 'plinko', 'maze', 'snake', 'wanted', 'upgrade'];
   let saved = localStorage.getItem('energyroll_minigame'); if (!known.includes(saved)) saved = 'instant'; state.miniGame = saved;
   const buttons = document.querySelectorAll('.minigame-item');
   buttons.forEach((btn) => {
@@ -2203,6 +2203,7 @@ async function showWinnerWithSpin(login) {
   else if (state.miniGame === 'plinko') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPlinko([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'maze') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playMaze([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'wanted') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playWanted([...new Set([...bp, login])], login, displayName); }
+  else if (state.miniGame === 'upgrade') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playUpgrade([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'snake') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSnake([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'snowfight') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playSnowFight([...new Set([...bp, login])], login, displayName); }
   else if (state.miniGame === 'poppers') { const bp = getActiveWinnerPool().filter((l) => l !== login); await playPoppers([...new Set([...bp, login])], login, displayName); }
@@ -4170,7 +4171,7 @@ function commitCurrentWinner() {
 }
 function closeWinnerModal() {
   spinSeq++;
-  ['spin-santavisit', 'spin-snowfight', 'spin-poppers', 'spin-plinko', 'spin-maze', 'spin-snake', 'spin-wanted'].forEach((id) => { const v = document.getElementById(id); if (v) v.hidden = true; });
+  ['spin-santavisit', 'spin-snowfight', 'spin-poppers', 'spin-plinko', 'spin-maze', 'spin-snake', 'spin-wanted', 'spin-upgrade'].forEach((id) => { const v = document.getElementById(id); if (v) v.hidden = true; });
   if (state.isSpinning) {
     spinCancel = true;
     if (cardsCancelFn) cardsCancelFn();
