@@ -2006,6 +2006,7 @@ function closeBombRules() {
   }
 }
 async function startBombGame() {
+  const seq = ++spinSeq;
   clearWinnerTimer();
   state.winnerHasResponded = false; state.isSpinning = true; spinCancel = false; state.currentWinner = null;
   els.modal.classList.add('active'); els.modalContent.classList.add('spinning');
@@ -2018,6 +2019,7 @@ async function startBombGame() {
     .forEach(el => { if (el) el.hidden = true; });
   els.spinBomb.hidden = false;
   const winner = await playBomb();
+  if (seq !== spinSeq) return;
   if (spinCancel || !winner) {
     els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning');
     els.modalSpin.hidden = true; els.spinBomb.hidden = true;
@@ -2026,6 +2028,7 @@ async function startBombGame() {
   state.currentWinner = winner; state.winnerSelectedAt = Date.now();
   els.winnerName.textContent = state.users.get(winner) || winner;
   await sleep(2000);
+  if (seq !== spinSeq) return;
   if (spinCancel) {
     els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning');
     els.modalSpin.hidden = true; els.spinBomb.hidden = true;
@@ -2166,7 +2169,10 @@ async function pickWinner() {
   await showWinnerWithSpin(winnerLogin);
 }
 
+// номер прокрутки: растёт при новом запуске и при закрытии окна, чтобы старая игра не вмешивалась в новую
+let spinSeq = 0;
 async function showWinnerWithSpin(login) {
+  const seq = ++spinSeq;
   clearWinnerTimer();
   state.currentWinner = login; state.winnerHasResponded = false; state.isSpinning = true; spinCancel = false;
   const displayName = state.users.get(login) || login;
@@ -2207,14 +2213,17 @@ async function showWinnerWithSpin(login) {
   else if (state.miniGame === 'spotlight') {
     const bp = getActiveWinnerPool().filter((l) => l !== login);
     const res = await playSpotlight([...new Set([...bp, login])], login, displayName);
+    if (seq !== spinSeq) return;
     if (res === null) { els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true; els.spinSpotlight.hidden = true; state.isSpinning = false; return; }
   }
   else if (state.miniGame === 'clock') {
     const bp = getActiveWinnerPool().filter((l) => l !== login);
     const res = await playClock([...new Set([...bp, login])], login, displayName);
+    if (seq !== spinSeq) return;
     if (res === null) { els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true; els.spinClock.hidden = true; state.isSpinning = false; return; }
     if (res && res !== login) { login = res; state.currentWinner = res; els.winnerName.textContent = state.users.get(res) || res; }
   }
+  if (seq !== spinSeq) return; // эту прокрутку уже закрыли
   els.modalSpin.hidden = true;
   if (spinCancel) { els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); state.isSpinning = false; return; }
   els.modalContent.classList.remove('spinning'); state.isSpinning = false; state.winnerSelectedAt = Date.now();
@@ -2816,6 +2825,7 @@ async function playDarkShot(pool) {
 }
 
 async function showDarkShot(pool) {
+  const seq = ++spinSeq;
   clearWinnerTimer(); state.winnerHasResponded = false; state.isSpinning = true; spinCancel = false; state.currentWinner = null;
   els.modal.classList.add('active'); els.modalContent.classList.add('spinning');
   els.winnerMessages.innerHTML = ''; els.winnerTimer.textContent = '0:00'; els.winnerTimer.classList.remove('timer-done');
@@ -2823,6 +2833,7 @@ async function showDarkShot(pool) {
   if (els.modalDepInput) els.modalDepInput.value = '';
   updateCommitButton();
   const pickedLogin = await playDarkShot(pool);
+  if (seq !== spinSeq) return;
   const abort = () => { els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true; els.spinDark.hidden = true; state.currentWinner = null; state.isSpinning = false; };
   if (spinCancel || !pickedLogin) { abort(); return; }
   state.currentWinner = pickedLogin; state.winnerSelectedAt = Date.now();
@@ -4022,6 +4033,7 @@ async function playCatchLight(pool) {
 }
 
 async function showCatchLight(pool) {
+  const seq = ++spinSeq;
   clearWinnerTimer(); state.winnerHasResponded = false; state.isSpinning = true; spinCancel = false; state.currentWinner = null;
   els.modal.classList.add('active'); els.modalContent.classList.add('spinning');
   els.winnerMessages.innerHTML = ''; els.winnerTimer.textContent = '0:00'; els.winnerTimer.classList.remove('timer-done');
@@ -4029,6 +4041,7 @@ async function showCatchLight(pool) {
   if (els.modalDepInput) els.modalDepInput.value = '';
   updateCommitButton();
   const pickedLogin = await playCatchLight(pool);
+  if (seq !== spinSeq) return;
   if (spinCancel || !pickedLogin) { els.modal.classList.remove('active'); els.modalContent.classList.remove('spinning'); els.modalSpin.hidden = true; els.spinCatch.hidden = true; state.currentWinner = null; state.isSpinning = false; return; }
   state.currentWinner = pickedLogin; state.winnerSelectedAt = Date.now();
   els.winnerName.textContent = state.users.get(pickedLogin) || pickedLogin;
@@ -4156,6 +4169,7 @@ function commitCurrentWinner() {
   addSystemMessage(msg); closeWinnerModal();
 }
 function closeWinnerModal() {
+  spinSeq++;
   ['spin-santavisit', 'spin-snowfight', 'spin-poppers', 'spin-plinko', 'spin-maze', 'spin-snake', 'spin-wanted'].forEach((id) => { const v = document.getElementById(id); if (v) v.hidden = true; });
   if (state.isSpinning) {
     spinCancel = true;
