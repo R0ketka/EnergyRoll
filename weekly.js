@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const API = 'https://energyroll-api.onrender.com/api';
-const SITES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Drop', downgrader: 'Downgrader', cshappy: 'CS Happy', skinsarena: 'Skins Arena', onecase: 'One Case', beecase: 'Bee Case' };
+const SITES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Skin', downgrader: 'Downgrader', cshappy: 'CS Happy', skinsarena: 'Skins Arena', onecase: 'One Case', beecase: 'Bee Case' };
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const preview = new URLSearchParams(location.search).has('itogi'); // ?itogi — показать кнопку в любой день
 

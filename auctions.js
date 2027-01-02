@@ -9,7 +9,7 @@
 const STORE_KEY = 'energyroll_auctions';
 const TOKEN_KEY = 'energyroll_da_token';
 const DA_SERVER = 'wss://socket.donationalerts.ru:443';
-const SITES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Drop', downgrader: 'Downgrader', cshappy: 'CS Happy' };
+const SITES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Skin', downgrader: 'Downgrader', cshappy: 'CS Happy' };
 
 const $ = (id) => document.getElementById(id);
 const read = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; } };

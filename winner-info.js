@@ -10,7 +10,7 @@
 'use strict';
 
 const API = 'https://energyroll-api.onrender.com/api';
-const SITE_NAMES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Drop', downgrader: 'Downgrader', cshappy: 'CS Happy' , skinsarena: 'Skins Arena' , onecase: 'One Case', beecase: 'Bee Case' };
+const SITE_NAMES = { magicdrop: 'Magic Drop', ninjacase: 'Ninja Case', zavod: 'Zavod Skin', downgrader: 'Downgrader', cshappy: 'CS Happy' , skinsarena: 'Skins Arena' , onecase: 'One Case', beecase: 'Bee Case' };
 const SITE_ICONS = { magicdrop: 'magic.jpg', ninjacase: 'ninja.jpg', zavod: 'zavod.jpg', downgrader: 'downgrader.jpg', cshappy: 'cshappy.jpg' , skinsarena: 'skinsarena.jpg' , onecase: 'onecase.jpg', beecase: 'beecase.jpg' };
 const REASONS = [
   { id: 'no_answer',  icon: '⏱', label: 'Не успел ответить' },
